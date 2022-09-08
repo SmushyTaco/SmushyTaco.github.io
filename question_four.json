@@ -2,7 +2,7 @@
   "fileName": "roleplay_commands",
   "question": "Roleplay Commands",
   "answers": [
-    "/me is used to describe your character and their actions.\n/do is used to describe, ask, and answer questions about your environment.\n\n\"/me example:\"\n/me would get out of bed.\n/me would stretch while yawning.\n\n\"/do example:\"\n/me would look at the person.\n/do Would they look angry?\n/do Yes.\n/me would look at the car.\n/do It would be completely wrecked.",
+    "/me is used to describe your character and their actions.\n/do is used to describe, ask, and answer questions about your environment.\n\n\"/me\" example:\n/me would get out of bed.\n/me would stretch while yawning.\n\n\"/do\" example:\n/me would look at the person.\n/do Would they look angry?\n/do Yes.\n/me would look at the car.\n/do It would be completely wrecked.",
     "2 This is from question four!",
     "3 This is from question four!"
   ]
