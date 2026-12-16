@@ -1,0 +1,89 @@
+---
+import { Code } from "astro:components";
+import { Check, Copy } from "lucide-react";
+import type { CodeBlock } from "../studies";
+type Props = CodeBlock;
+const { code, language, caption } = Astro.props;
+const label = {
+  kotlin: "Kotlin",
+  java: "Java",
+  bash: "Bash",
+  dotenv: "Dotenv",
+  properties: "Properties",
+  text: "Output",
+}[language];
+// Darken low-contrast Latte tokens against #eff1f5, retaining their hues.
+const contrast: Record<string, string> = {
+  "#DF8E1D": "#885106",
+  "#FE640B": "#A83606",
+  "#40A02B": "#286D1A",
+  "#1E66F5": "#1853CD",
+  "#179299": "#0A686F",
+  "#7C7F93": "#595F74",
+  "#8839EF": "#7430CD",
+};
+const numbered = language !== "text" && code.split("\n").length >= 8;
+---
+<figure class:list={["snippet", { numbered }]}>
+  <figcaption>
+    <span class="syntax-lang">{label}</span>
+    <span class="syntax-caption">{caption}</span>
+    <button class="copy-code" type="button" aria-label={"Copy " + caption} title="Copy to clipboard">
+      <Copy size={16} aria-hidden="true" className="copy-icon"/>
+      <Check size={16} aria-hidden="true" className="copied-icon"/>
+      <span class="copy-label">Copy</span>
+    </button>
+    <span class="copy-message" role="status"></span>
+  </figcaption>
+  {language === "text" ?
+    <pre tabindex="0" role="region" aria-label={label + " · " + caption}><code>{code}</code></pre> :
+    <Code code={code} lang={language} tabindex="0" role="region" aria-label={label + " · " + caption} wrap={null}
+      themes={{ light: "catppuccin-latte", dark: "catppuccin-mocha" }}
+      defaultColor="light-dark()"
+      transformers={[{span(node) {
+        const style = node.properties.style;
+        if (typeof style === "string") {
+          node.properties.style = style.replace(/#[0-9a-f]{6}/gi, (hex) => contrast[hex.toUpperCase()] ?? hex);
+        }
+      }}]}/>
+  }
+</figure>
+
+<script>
+// Read only the code element. Captions and CSS line numbers never enter the clipboard.
+const resets = new WeakMap<HTMLButtonElement, number>();
+document.addEventListener("click", async (event) => {
+  const button = (event.target as Element).closest<HTMLButtonElement>(
+    ".copy-code",
+  );
+  if (!button) return;
+  const figure = button.closest("figure")!;
+  const code = figure.querySelector("code")!;
+  const status = figure.querySelector<HTMLElement>(".copy-message")!;
+  const label = button.querySelector<HTMLElement>(".copy-label")!;
+  clearTimeout(resets.get(button));
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(code.textContent ?? "");
+    copied = true;
+  } catch {
+    // A local file or a restricted browser may deny Clipboard API access.
+    window.getSelection()?.selectAllChildren(code);
+  }
+  button.classList.toggle("copied", copied);
+  label.textContent = copied ? "Copied" : "Copy";
+  status.textContent = copied
+    ? "Copied to clipboard"
+    : "Copy manually from the selected text.";
+  status.classList.toggle("manual-copy", !copied);
+  resets.set(
+    button,
+    window.setTimeout(() => {
+      button.classList.remove("copied");
+      label.textContent = "Copy";
+      status.textContent = "";
+      status.classList.remove("manual-copy");
+    }, copied ? 2000 : 5000),
+  );
+});
+</script>

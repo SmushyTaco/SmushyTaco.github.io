@@ -1,0 +1,130 @@
+import type { Project } from "../projects";
+
+export default function Emblem({ icon }: { icon: Project["icon"] }) {
+  return (
+    <svg
+      viewBox="0 0 340 168"
+      fill="none"
+      aria-hidden="true"
+      className="emblem"
+    >
+      <defs>
+        <linearGradient id={"g" + icon} x2="0" y2="1">
+          <stop stopColor="currentColor" stopOpacity=".62" />
+          <stop offset="1" stopColor="currentColor" stopOpacity=".06" />
+        </linearGradient>
+      </defs>
+      <g
+        stroke="currentColor"
+        strokeWidth="1.45"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        transform="translate(170 85)"
+      >
+        <g opacity=".29" strokeDasharray="3 5">
+          <path d="M-148 74 148 -74M-148 -74 148 74M0 -83V83" />
+          <circle r="71" />
+          <circle r="88" />
+        </g>
+        {[-1, 1].map((n) => (
+          <g key={n} transform={"scale(" + n + " 1)"} opacity=".7">
+            <path d="M82 0h6m-3 -3v6M109 31h6m-3 -3v6M65-44h4m-2-2v4" />
+            <circle cx="123" cy="-17" r="1" />
+          </g>
+        ))}
+        <g fill={"url(#g" + icon + ")"}>
+          {icon === "layers" &&
+            [24, 0, -24].map((y) => (
+              <g key={y} transform={"translate(0 " + y + ")"}>
+                <path d="m-55 0v7L0 35 55 7V0" />
+                <path d="M-55 0 0 -28 55 0 0 28Z" />
+                {y === -24 && (
+                  <path
+                    d="M-26 1q26-25 52 0L0 14Z M-18 -5l-6 -6m42 6 6-6 M-10 0h1m18 0h1"
+                    strokeWidth="2.3"
+                  />
+                )}
+              </g>
+            ))}
+          {icon === "event" && (
+            <>
+              {[0, 60, 120, 180, 240, 300].map((n, i) => (
+                <g key={n} transform={"rotate(" + n + ")"}>
+                  <path d="M0-23V-46 M6-40 0-46 -6-40" />
+                  <circle cy="-55" r="8" />
+                  <circle
+                    cy="-55"
+                    r="3"
+                    fill="currentColor"
+                    opacity={i % 2 ? .8 : .35}
+                  />
+                </g>
+              ))}
+              <circle r="23" />
+              <path d="M4-15-11 3h9l-2 12L11-3H1Z" fill="currentColor" />
+            </>
+          )}
+          {icon === "db" &&
+            [17, -10, -37].map((y) => (
+              <g key={y} transform={"translate(0 " + y + ")"}>
+                <path d="M-44 0v20a44 16 0 0 0 88 0V0" />
+                <ellipse rx="44" ry="16" />
+                <path d="M-34 16l5 2m4 1.5 2 .5" strokeWidth="3" />
+              </g>
+            ))}
+          {icon === "cube" && (
+            <>
+              {[-22, 22].map((x) => (
+                <path
+                  key={x}
+                  d={`M${x} -18l44 22v35l-44-22z`}
+                  transform="translate(-22)"
+                />
+              ))}
+              <path d="M0-55 51-28V29L0 55-51 29V-28ZM-51-28 0 0 51-28M0 0V55M-26-42 25-14V42M26-42-25-14V42" />
+            </>
+          )}
+          {icon === "gear" && (
+            <>
+              {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
+                <path
+                  key={n}
+                  transform={"rotate(" + n * 45 + ")"}
+                  d="M-14-38-10-54H10L14-38"
+                />
+              ))}
+              <circle r="41" />
+              <circle r="26" />
+              <path d="m-19 4 7-13h24L19 4v7h-38ZM-17 1H17M-11 6h3m16 0h3" />
+            </>
+          )}
+          {icon === "terminal" && (
+            <>
+              <rect x="-53" y="-40" width="106" height="80" rx="9" />
+              <path
+                d="M-53-20H53M-40-30h1m7 0h1m7 0h1M-26-4l15 13-15 13M1 22h23"
+                strokeWidth="3"
+              />
+            </>
+          )}
+          {icon === "file" && (
+            <>
+              <path d="M-37-49H13l24 24v74h-74ZM13-49v24h24" />
+              {[-10, 9, 28].map((y) => (
+                <g key={y}>
+                  <path d={"M-21 " + y + "h42"} />
+                  <circle
+                    cx={y === 9 ? 9 : -9}
+                    cy={y}
+                    r="4"
+                    fill="currentColor"
+                  />
+                </g>
+              ))}
+            </>
+          )}
+        </g>
+      </g>
+    </svg>
+  );
+}

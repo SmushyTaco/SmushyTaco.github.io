@@ -1,0 +1,31 @@
+{
+  "name": "nikan-radan",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@astrojs/sitemap": "3.7.8",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "@fontsource/inter": "5.3.2",
+    "@resvg/resvg-js": "2.6.2",
+    "astro": "7.5.1",
+    "@astrojs/react": "7.1.10",
+    "opentype.js": "1.3.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "@tailwindcss/vite": "4.3.5",
+    "motion": "15.0.2",
+    "lucide-react": "1.91.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "6.0.3",
+    "@astrojs/check": "0.9.12",
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource-variable/inter": "5.3.2"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.0",
+    "lighthouse": "13.8.0"
+  }
+}

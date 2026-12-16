@@ -1,0 +1,137 @@
+---
+import "@fontsource-variable/inter/index.css";
+import "@fontsource-variable/manrope/index.css";
+import "../site.css";
+import { ArrowUp } from "lucide-react";
+import { github, linkedin } from "../projects";
+import Metadata from "./Metadata.astro";
+import type { Project } from "../projects";
+interface Props {
+  project?: Project;
+  missing?: boolean;
+  skip: string;
+}
+const { skip, ...metadata } = Astro.props;
+---
+<!doctype html>
+<html lang="en" data-theme="system">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <Metadata {...metadata} />
+    <script is:inline>
+    try {
+      const mode = localStorage.getItem("theme");
+      if (["light", "dark"].includes(mode)) {
+        document.documentElement.dataset.theme = mode;
+      }
+    } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href={skip}>Skip to content</a>
+    <slot />
+    <footer
+      class="wrap flex items-center justify-between"><span>© {new Date().getFullYear()} Nikan Radan</span>
+<div class="flex items-center gap-5"><a href={github}>GitHub</a><a href={linkedin}>LinkedIn</a><a href="#home" aria-label="Top of page" class="to-top"><ArrowUp size={19}/></a></div></footer>
+    <script>
+    const el = (id: string) => document.getElementById(id)!;
+    const options = el("themes").querySelectorAll("button");
+    function theme(mode: string) {
+      document.documentElement.dataset.theme = mode;
+      el("theme").setAttribute("aria-label", "Choose theme, currently " + mode);
+      options.forEach((b) =>
+        b.setAttribute("aria-pressed", String(b.dataset.choice === mode))
+      );
+    }
+    theme(document.documentElement.dataset.theme || "system");
+    const themeMedia = matchMedia("(prefers-color-scheme: light)");
+    function syncChrome() {
+      const mode = document.documentElement.dataset.theme;
+      const light = mode === "light" || (mode === "system" && themeMedia.matches);
+      document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')
+        .forEach((meta) => {
+          meta.content = light ? "#f9f9ff" : "#0c0c17";
+        });
+    }
+    syncChrome();
+    themeMedia.addEventListener("change", syncChrome);
+    const menus = [["theme", "themes"], ["hamburger", "nav"]] as const;
+    function toggle(id: string, target: string, on: boolean) {
+      el(id).setAttribute("aria-expanded", String(on));
+      el(target).classList.toggle("opened", on);
+      if (target === "themes") el(target).hidden = !on;
+    }
+    const compactNav = matchMedia("(max-width: 740px)");
+    function arrangeNav() {
+      toggle("hamburger", "nav", false);
+      const bar = el("hamburger").parentElement!;
+      if (compactNav.matches) bar.append(el("nav"));
+      else bar.prepend(el("nav"));
+    }
+    arrangeNav();
+    compactNav.addEventListener("change", arrangeNav);
+    document.addEventListener("focusin", (event) => {
+      for (const [id, target] of menus) {
+        const node = event.target as Node;
+        if (!el(id).contains(node) && !el(target).contains(node)) {
+          toggle(id, target, false);
+        }
+      }
+    });
+    menus.forEach(([id, t]) =>
+      el(id).onclick = () => toggle(id, t, !el(t).classList.contains("opened"))
+    );
+    document.addEventListener("click", (e) => {
+      for (const [id, t] of menus) {
+        if (!el(id).contains(e.target as Node)) toggle(id, t, false);
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        for (const [id, t] of menus) {
+          if (el(t).classList.contains("opened")) {
+            toggle(id, t, false);
+            el(id).focus();
+          }
+        }
+      }
+    });
+    options.forEach((b) =>
+      b.onclick = () => {
+        const mode = b.dataset.choice!;
+        theme(mode);
+        syncChrome();
+        try {
+          localStorage.setItem("theme", mode);
+        } catch {}
+        el("theme").focus();
+      }
+    );
+    document.addEventListener("click", (event) => {
+      const link = (event.target as Element).closest<HTMLAnchorElement>(
+        'a[href^="#"]',
+      );
+      if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      const destination = document.getElementById(link.hash.slice(1));
+      if (destination) {
+        destination.tabIndex = -1;
+        destination.focus({ preventScroll: true });
+      }
+    });
+    if (el("copy")) {
+      el("copy").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(
+            el("contact").querySelector("a")!.textContent!.trim(),
+          );
+          el("status").textContent = "Email copied";
+        } catch {
+          el("status").textContent = "Select the email address above to copy it.";
+        }
+        setTimeout(() => el("status").textContent = "", 2700);
+      };
+    }
+    </script>
+  </body>
+</html>

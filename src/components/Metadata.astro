@@ -1,0 +1,46 @@
+---
+import { pageInfo } from "../seo";
+import type { Project } from "../projects";
+interface Props {
+  project?: Project;
+  missing?: boolean;
+}
+const { project, missing } = Astro.props;
+const { title, description, url, image, alt, schema } = pageInfo(
+  Astro.site!,
+  project,
+);
+---
+<title>{missing ? "Page not found | Nikan Radan" : title}</title>
+<meta name="description"
+  content={missing ? "The requested page could not be found. Browse Nikan Radan’s software engineering projects." : description} />
+<meta name="author" content="Nikan Radan" />
+<meta name="theme-color" content="#0c0c17"
+  media="(prefers-color-scheme: dark)" />
+<meta name="theme-color" content="#f9f9ff"
+  media="(prefers-color-scheme: light)" />
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+<link rel="icon" type="image/svg+xml" href="/mark.svg" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="sitemap" type="application/xml" href="/sitemap-index.xml" />
+{missing ? <meta name="robots" content="noindex,follow"/> :
+ <>
+  <link rel="canonical" href={url}/>
+  <meta property="og:title" content={title}/>
+  <meta property="og:description" content={description}/>
+  <meta property="og:type" content="website"/>
+  <meta property="og:site_name" content="Nikan Radan"/>
+  <meta property="og:locale" content="en_US"/>
+  <meta property="og:url" content={url}/>
+  <meta property="og:image" content={image}/>
+  <meta property="og:image:width" content="1200"/>
+  <meta property="og:image:height" content="630"/>
+  <meta property="og:image:type" content="image/png"/>
+  <meta property="og:image:alt" content={alt}/>
+  <meta name="twitter:card" content="summary_large_image"/>
+  <meta name="twitter:title" content={title}/>
+  <meta name="twitter:description" content={description}/>
+  <meta name="twitter:image" content={image}/>
+  <meta name="twitter:image:alt" content={alt}/>
+  <script type="application/ld+json" set:html={JSON.stringify(schema).replace(/</g,"\\u003c")}/>
+ </>}

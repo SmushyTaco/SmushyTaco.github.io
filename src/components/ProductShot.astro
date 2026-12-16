@@ -1,0 +1,18 @@
+---
+import { Maximize2 } from "lucide-react";
+import { asset } from "../links";
+import type { Screenshot } from "../studies";
+type Props = Screenshot & { hero?: boolean };
+const { shot, width, height, alt, caption, hero = false } = Astro.props;
+---
+<figure class:list={["product-shot", { "hero-shot": hero }]}>
+  <button type="button" aria-label={"Enlarge screenshot. " + alt}
+    aria-haspopup="dialog">
+    <img src={asset("apk-shelf/" + shot + ".png")} alt={alt} width={width}
+      height={height}
+      fetchpriority={hero ? "high" : "auto"} loading={hero ? "eager" : "lazy"}
+      decoding="async" />
+    <span><Maximize2 size={16}/></span>
+  </button>
+  <figcaption>{caption}</figcaption>
+</figure>

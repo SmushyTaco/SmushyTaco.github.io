@@ -1,0 +1,172 @@
+---
+import Page from "../../components/Page.astro";
+import Header from "../../components/Header.astro";
+import Emblem from "../../components/Emblem";
+import ProductShot from "../../components/ProductShot.astro";
+import Benchmark from "../../components/Benchmark.astro";
+import { X, ZoomIn, ZoomOut } from "lucide-react";
+import Snippet from "../../components/Snippet.astro";
+import { examples } from "../../examples";
+import Example from "../../components/Example";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronDown,
+  FileCode2,
+} from "lucide-react";
+import { github, type Project, projects } from "../../projects";
+import { homeHref, projectHref } from "../../links";
+import { studies } from "../../studies";
+interface Props {
+  project: Project;
+  next: Project;
+}
+export function getStaticPaths() {
+  return projects.map((p, index) => ({
+    params: { slug: p.repo.toLowerCase() },
+    props: { project: p, next: projects[index + 1] ?? projects[0] },
+  }));
+}
+const { project, next } = Astro.props;
+const study = studies[project.repo];
+const list = homeHref + "#projects";
+---
+<Page project={project} skip="#content">
+<div id="home" class="case" style={"--tint:"+project.color}>
+  <Header inside />
+  <main class="wrap" id="content" tabindex="-1">
+    <a class="back" href={list}><ArrowLeft size={17}/>All projects</a>
+    <div class="case-head">
+      <div>
+        <div class="kicker">{study.kind}</div>
+        <h1>{project.name}</h1>
+        <p>{study.intro}</p>
+        <div class="resources">
+          <a class="action" href={github+"/"+project.repo}>View on GitHub <ArrowUpRight size={17}/></a>
+          <a class="ext" href="#resources">Project links <ChevronDown size={16}/></a>
+        </div>
+      </div>
+      {project.repo==="APK-Shelf" ?
+          <ProductShot hero shot="shelf" width={2160} height={1230}
+            alt="APK Shelf library showing two variants of the same app version across three device profiles."
+            caption="APK Shelf on desktop. Two distinct file sets share the same package name and version."/> :
+          <div class="art"><Emblem icon={project.icon} /></div>}
+    </div>
+    <div class="story" id="story">
+      <aside>
+        <details class="contents" open>
+          <summary class="kicker">On this page<ChevronDown size={16}/></summary>
+          <ol>
+            {study.chapters.map((c,i)=><li><a href={"#"+c.id}><span>0{i+1}</span>{c.label}</a></li>)}
+            <li><a href="#resources"><span>0{study.chapters.length+1}</span>Project links</a></li>
+          </ol>
+        </details>
+        <div class="stack"><div class="kicker">Built with</div>
+          <div class="tags">{study.stack.map(t=><span>{t}</span>)}</div>
+        </div>
+      </aside>
+      <article aria-label={project.name+" technical overview"}>
+        {study.chapters.map(c=><section id={c.id}>
+          <h2>{c.title}</h2>
+          {c.blocks.map(block=>typeof block==="string"?
+            <p>{block.split("~").map((part,index)=>index%2===1?<code>{part}</code>:part)}</p>:
+            "shot" in block?<ProductShot {...block}/>:
+            "benchmark" in block?<Benchmark/>:
+            "example" in block?
+              <Example client:visible={{ rootMargin: "600px" }} icon={project.icon}>
+                {examples[project.icon].choices.map(([option,,,input], i)=>input && (
+                  <div data-input hidden={i!==0}>
+                    <Snippet language={project.icon==="terminal"?"dotenv":"properties"} caption={option} code={input}/>
+                  </div>
+                ))}
+              </Example>:
+            "rows" in block?
+              <figure class="ledger"><figcaption>{block.caption}</figcaption>
+                <table><caption class="sr-only">{block.caption}</caption><thead><tr><th scope="col">Stage</th><th scope="col">Spoilers</th><th scope="col">Sets</th><th scope="col">Kits</th></tr></thead>
+                <tbody>{block.rows.map(row=><tr>{row.map((cell,i)=>i===0?<th scope="row">{cell}</th>:<td>{cell}</td>)}</tr>)}</tbody></table>
+              </figure>:
+              <Snippet {...block}/>
+          )}
+        </section>)}
+        <div id="resources">
+          <h2>Project links</h2>
+          <div class="resources">
+            {[[project.repo,github+"/"+project.repo],...project.links].map(([name,href])=><a class="ext" href={href}>{name}<ArrowUpRight size={15}/></a>)}
+          </div>
+          <details class="source-index">
+            <summary>Explore the source code <ChevronDown size={17}/></summary>
+            {study.references.map(r=><div><strong>{r.topic}</strong>
+              <div class="sources">{r.files.map(([name,url])=><a href={url}><FileCode2 size={15}/>{name}</a>)}</div>
+            </div>)}
+          </details>
+          {study.related&&<a class="related ext" href={projectHref(study.related[0])}>{study.related[1]}<ArrowRight size={16}/></a>}
+        </div>
+      </article>
+    </div>
+    <div class="case-foot"><a class="back" href={list}><ArrowLeft size={17}/>All projects</a>
+      <a class="next" href={projectHref(next.repo)}><small>Next project</small><strong>{next.name} <ArrowRight size={21}/></strong></a>
+    </div>
+  </main>
+</div>
+{project.repo==="APK-Shelf" &&
+    <dialog class="viewer" aria-label="APK Shelf screenshot" aria-describedby="shot-caption">
+      <div class="viewer-bar">
+        <p id="shot-caption"></p>
+        <button type="button" aria-label="Zoom in" class="zoom"><ZoomIn size={20}/><ZoomOut size={20}/></button>
+        <button type="button" aria-label="Close screenshot" class="dismiss"><X size={20}/></button>
+      </div>
+      <div class="viewer-image" tabindex="0" role="region" aria-label="Screenshot. Use the zoom button and arrow keys to pan."></div>
+    </dialog>}
+  <script>
+  const viewer = document.querySelector<HTMLDialogElement>(".viewer");
+  if (viewer) {
+    const frame = viewer.querySelector<HTMLElement>(".viewer-image")!;
+    const zoom = viewer.querySelector<HTMLButtonElement>(".zoom")!;
+    function resize(expanded: boolean) {
+      frame.classList.toggle("expanded", expanded);
+      zoom.setAttribute("aria-label", expanded ? "Zoom out" : "Zoom in");
+      frame.scrollTo(0, 0);
+    }
+    document.querySelectorAll<HTMLButtonElement>(".product-shot button").forEach((button) => {
+      button.addEventListener("click", () => {
+        const img = button.querySelector("img")!.cloneNode() as HTMLImageElement;
+        img.loading = "eager";
+        frame.replaceChildren(img);
+        viewer.querySelector("#shot-caption")!.textContent = button.nextElementSibling!.textContent;
+        resize(false);
+        viewer.showModal();
+      });
+    });
+    zoom.onclick = () => resize(!frame.classList.contains("expanded"));
+    frame.onclick = () => zoom.click();
+    viewer.addEventListener("keydown", (e) => {
+      if (!frame.classList.contains("expanded")) return;
+      const keys:Record<string,[number,number]> = {ArrowUp:[0,-72],ArrowDown:[0,72],ArrowLeft:[-72,0],ArrowRight:[72,0]};
+      const step=keys[e.key];
+      if (step){ e.preventDefault(); frame.scrollBy(...step); }
+    });
+    viewer.querySelector<HTMLButtonElement>(".dismiss")!.onclick = () => viewer.close();
+    viewer.onclick = (event) => { if (event.target === viewer) viewer.close(); };
+  }
+  
+  const toc=document.querySelector<HTMLDetailsElement>(".contents")!;
+  const compact=window.matchMedia("(max-width: 900px)");
+  const adjust=()=>toc.open=!compact.matches;
+  adjust();
+  compact.addEventListener("change",adjust);
+  const anchors=Array.from(toc.querySelectorAll("a"));
+  const targets=anchors.map(a=>document.getElementById(a.hash.slice(1))!);
+  let last=-1;
+  function mark(){
+    const active=Math.max(0,targets.findLastIndex(s=>s.getBoundingClientRect().top<=window.innerHeight*.3));
+    if(active!==last){
+      anchors[last]?.removeAttribute("aria-current");
+      anchors[active]?.setAttribute("aria-current","location");
+      last=active;
+    }
+  }
+  mark();
+  window.addEventListener("scroll",mark,{passive:true});
+</script>
+</Page>

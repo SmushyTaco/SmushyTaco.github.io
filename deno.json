@@ -1,0 +1,12 @@
+{
+  "nodeModulesDir": "auto",
+  "tasks": {
+    "dev": "astro dev",
+    "build": "astro build && deno run -A scripts/cards.mjs",
+    "check": "astro check",
+    "lint": "deno lint src",
+    "preview": "astro preview",
+    "test": "node scripts/run-tests.mjs",
+    "audit": "node scripts/audit.mjs"
+  }
+}

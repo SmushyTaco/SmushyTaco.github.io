@@ -1,0 +1,267 @@
+---
+/* Deterministic silhouettes and reflected light, generated once at build time. */
+let seed = 781;
+const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const r = Math.round;
+const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+function line(ys: [number, number, ...number[]], rough: number) {
+  const step = 1440 / (ys.length - 1);
+  const pts: [x: number, y: number][] = [];
+  function split(x: number, y: number, X: number, Y: number, amp: number) {
+    if (X - x < 4) {
+      pts.push([r(x), r(y)]);
+      return;
+    }
+    const mid = (y + Y) / 2 + (rand() - .5) * amp;
+    split(x, y, (x + X) / 2, mid, amp * .63);
+    split((x + X) / 2, mid, X, Y, amp * .63);
+  }
+  let previous = ys[0];
+  ys.slice(1).forEach((y, i) => {
+    split(i * step, previous, (i + 1) * step, y, rough);
+    previous = y;
+  });
+  pts.push([1440, previous]);
+  return pts;
+}
+const mountains = [
+  line([
+    355,
+    336,
+    365,
+    318,
+    372,
+    325,
+    363,
+    315,
+    342,
+    308,
+    347,
+    320,
+    360,
+    329,
+    364,
+    362,
+    347,
+    320,
+    301,
+    266,
+    290,
+    248,
+    288,
+    269,
+    289,
+  ], 38),
+  line([
+    365,
+    342,
+    388,
+    361,
+    404,
+    388,
+    374,
+    361,
+    410,
+    377,
+    400,
+    354,
+    377,
+    339,
+    311,
+    351,
+    382,
+    360,
+    391,
+    374,
+    351,
+    320,
+    338,
+    323,
+    305,
+  ], 27),
+  line([
+    416,
+    417,
+    418,
+    440,
+    400,
+    440,
+    413,
+    401,
+    378,
+    394,
+    364,
+    399,
+    375,
+    393,
+    411,
+    402,
+    412,
+    391,
+    407,
+    389,
+    378,
+    362,
+    374,
+    332,
+    360,
+  ], 16),
+];
+const shores = [
+  {
+    fill: "var(--pine)",
+    treeHeight: 14,
+    pts: line([
+      338,
+      369,
+      388,
+      407,
+      418,
+      436,
+      407,
+      419,
+      436,
+      451,
+      458,
+      466,
+      458,
+      435,
+      411,
+      382,
+      371,
+    ], 12),
+  },
+  {
+    fill: "var(--forest)",
+    treeHeight: 39,
+    pts: line([
+      359,
+      390,
+      413,
+      405,
+      436,
+      471,
+      493,
+      507,
+      561,
+      568,
+      552,
+      515,
+      490,
+      481,
+      443,
+      389,
+      374,
+    ], 16),
+  },
+  {
+    fill: "var(--front)",
+    treeHeight: 97,
+    pts: line([
+      437,
+      425,
+      467,
+      494,
+      508,
+      545,
+      565,
+      604,
+      627,
+      640,
+      606,
+      573,
+      533,
+      519,
+      511,
+      487,
+      455,
+    ], 21),
+  },
+];
+const tree = () => {
+  let d = "M0 0";
+  for (let i = 1; i <= 21; i++) {
+    const y = i * 4.5;
+    d += "L" + r((.065 + rand() * .13) * y + 1) + " " + r(y) + "l-" +
+      r(y * .073 + 1) + " -3";
+  }
+  return d + "L0 91Z";
+};
+// Draw small distant trees as one path per ridge. Only foreground trees need individual branches.
+function forest(pts: [number, number][], treeHeight: number, i: number) {
+  let path = "";
+  const near: { x: number; y: number; h: number; id: number }[] = [];
+  for (const [x, y] of pts) {
+    const h = r(
+      (.27 + rand() ** 3) * treeHeight * Math.max(.1, Math.abs(x - 935) / 420),
+    );
+    if ((x >= 830 - i * 28 && x <= 1170 + i * 18) || rand() <= .13) continue;
+    const id = r(rand() * 5);
+    if (h >= 56) near.push({ x, y, h, id });
+    else if (h > 4) {
+      const w = Math.max(1, r(h * .14)), d = r(h * .48);
+      path += "M" + x + " " + (y - h + 4) + "l" + w + " " + d + "h-" +
+        Math.ceil(w / 2) + "l" + w + " " + (h - d) + "h-" +
+        (2 * w + 2 * Math.floor(w / 2)) + "l" + w + " -" + (h - d) + "h-" +
+        Math.ceil(w / 2) + "Z";
+    }
+  }
+  return { path, near };
+}
+const stars = range(155).map(
+  () => [
+    r(rand() * 1440),
+    r(rand() * 345),
+    rand() ** 3 * 1.3 + .3,
+    rand() * .8 + .2,
+  ],
+);
+const streaks = range(195).map(() => {
+  const y = rand() * 148;
+  return [
+    r(1070 + (rand() + rand() - 1) * (55 + y * 1.05)),
+    r(429 + y),
+    r(3 + rand() * (16 + y * .28)),
+    rand() * (.83 - y * .004),
+  ];
+});
+---
+<svg class="horizon" aria-hidden="true" viewBox="0 0 1440 660"
+  preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="sky" x2="0" y2="1">
+   <stop stop-color="var(--sky1)"/><stop offset=".35" stop-color="var(--sky2)"/><stop offset=".66" stop-color="var(--sky3)"/>
+  </linearGradient>
+  <radialGradient id="glow"><stop stop-color="#ffb290"/><stop offset=".42" stop-color="#ff9592" stop-opacity=".5"/><stop offset="1" stop-color="#f596ad" stop-opacity="0"/></radialGradient>
+  <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff6dc"/><stop offset="1" stop-color="#ffb486"/></linearGradient>
+  <linearGradient id="lake" x2="0" y2="1"><stop stop-color="var(--water)"/><stop offset="1" stop-color="var(--forest)"/></linearGradient>
+  <linearGradient id="fade"><stop stop-color="var(--sky1)" stop-opacity=".98"/><stop offset=".31" stop-color="var(--sky1)" stop-opacity=".94"/><stop offset=".58" stop-color="var(--sky1)" stop-opacity=".42"/><stop offset=".75" stop-color="var(--sky1)" stop-opacity="0"/></linearGradient>
+  <linearGradient id="foot" x2="0" y2="1"><stop stop-color="var(--bg)" stop-opacity="0"/><stop offset="1" stop-color="var(--bg)"/></linearGradient>
+  {range(6).map(i=><g id={'fir'+i}><path d={tree()}/><path d={tree()} transform="scale(-1 1)"/><path d="M0 0L2 103H-2Z"/></g>)}
+ </defs>
+ <rect width="1440" height="660" fill="url(#sky)"/>
+ {range(3).map(i=><g class={"stars stars-"+i} fill="white">{stars.filter((_,j)=>j%3===i).map(([cx,cy,R,o])=><circle cx={cx} cy={cy} r={R} opacity={o}/>)}</g>)}
+ <ellipse cx="1070" cy="326" rx="494" ry="315" fill="url(#glow)" opacity=".9"/>
+ <circle cx="1070" cy="293" r="98" fill="url(#sun)"/>
+ <g fill="#ffe0c6" opacity=".36">
+ {range(26).map(()=>{const x=r(600+rand()*900),y=r(225+rand()*126),w=r(30+rand()*215);return <path d={`M${x} ${y}q${r(w*.38)} -3 ${r(w*.6)} -2l${w} 2 -${w} 1Z`}/>})}
+ </g>
+ <g fill="var(--ridge3)">{[[858,224,1],[915,211,.72],[889,255,.54],[1228,180,.7],[1253,167,.46]].map(([x,y,s])=><path transform={`translate(${x} ${y}) scale(${s})`} d="M-15 -5Q-4 -4 0 0Q5 -7 14 -8Q6 -5 0 4Q-5 -2 -15 -5"/>)}</g>
+ {mountains.map((pts,i)=><g>
+  <path fill={`var(--ridge${i+1})`} d={'M'+pts.join('L')+'V438H0Z'}/>
+  {i<2 && pts.map(([x,y],j)=>j>0 && y<355 && (pts[j-1]?.[1] ?? y)>y && x>1000 && rand()>.48 && <path fill="#ffd4c0" opacity={rand()*.2} d={`M${x} ${y}l-6 10 -${r(rand()*40)} ${r(rand()*25)}Z`}/>)}
+ </g>)}
+ <path d="M0 426H1440V660H0Z" fill="url(#lake)"/>
+ {range(135).map(()=><path d={`M${r(530+rand()*900)} ${r(426+rand()*120)}h${r(rand()*80)}`} stroke="var(--ridge3)" opacity={rand()*.48}/>)}
+ {streaks.map(([x,y,w,o])=><path stroke="#ffe2b1" opacity={o} stroke-width={1+rand()*1.6} d={`M${x} ${y}h${w}`}/>)}
+ {shores.map(({pts,fill,treeHeight},i)=><g fill={fill}>
+  <path d={'M'+pts.join('L')+'V660H0Z'}/>
+  {(() => {
+    const {path,near}=forest(pts,treeHeight,i);
+    return <><path d={path}/>{near.map(({x,y,h,id})=><use href={'#fir'+id} transform={`translate(${x} ${y-h+4}) scale(${(h/100).toFixed(2)})`}/>)}</>
+  })()}
+ </g>)}
+ <g fill="var(--front)">{[[1412,202,3.28],[1340,323,2.24],[1280,389,1.88],[1190,477,1.24],[1368,385,1.49],[57,315,1.6]].map(([x,y,s],i)=><use href={'#fir'+i} transform={`translate(${x} ${y}) scale(${s})`}/>)}</g>
+ <rect width="1440" height="660" fill="url(#fade)"/>
+ <rect y="455" width="1440" height="205" fill="url(#foot)"/>
+</svg>

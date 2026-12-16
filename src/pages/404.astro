@@ -1,0 +1,17 @@
+---
+import Page from "../components/Page.astro";
+import Header from "../components/Header.astro";
+import { ArrowLeft } from "lucide-react";
+---
+<Page missing skip="#content">
+  <div id="home" class="case">
+    <Header inside />
+    <main class="wrap missing-page" id="content" tabindex="-1">
+      <p class="kicker">Error 404</p>
+      <h1>Page not found</h1>
+      <p>The address may have changed. All seven software projects are listed on the homepage.</p>
+      <a class="action"
+        href="/#projects"><ArrowLeft size={18}/>Browse projects</a>
+    </main>
+  </div>
+</Page>

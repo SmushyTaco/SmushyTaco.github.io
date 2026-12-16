@@ -1,0 +1,55 @@
+name: Publish portfolio
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      ASTRO_TELEMETRY_DISABLED: "1"
+      PORTFOLIO_BROWSER: chromium
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.9
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/configure-pages@v6
+      - run: deno install --frozen
+      - run: deno task lint
+      - run: deno task check
+      - run: deno task build
+      - run: node node_modules/@playwright/test/cli.js install --with-deps chromium
+      - run: deno task test
+      - run: deno task audit
+      - name: Store accessibility and Lighthouse results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: audit-results
+          path: reports/
+          if-no-files-found: ignore
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: publish

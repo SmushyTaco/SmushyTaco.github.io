@@ -1,0 +1,28 @@
+---
+import { ArrowUpRight } from "lucide-react";
+import { benchmarkSources } from "../studies";
+---
+<figure class="benchmark">
+  <figcaption>Single-thread dispatch · JMH on OpenJDK 17.0.17</figcaption>
+  <dl>
+    <div>
+      <dt>Event bus post</dt>
+      <dd>20.54 <span>ns/op</span></dd>
+    </div>
+    <div>
+      <dt>Direct call</dt>
+      <dd>1.15 <span>ns/op</span></dd>
+    </div>
+    <div>
+      <dt>Added cost</dt>
+      <dd>19.40 <span>ns/op</span></dd>
+    </div>
+  </dl>
+  <p>10 JVM forks, each with 20 warmup and 20 measurement iterations of one second each. The difference uses unrounded averages.</p>
+  <div class="resources">
+    <a class="ext"
+      href={benchmarkSources.baseline}>Benchmark code <ArrowUpRight size={15}/></a>
+    <a class="ext"
+      href={benchmarkSources.results}>Raw JMH results <ArrowUpRight size={15}/></a>
+  </div>
+</figure>

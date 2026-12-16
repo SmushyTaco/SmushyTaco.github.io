@@ -1,0 +1,307 @@
+import { channel, pages, serve } from "./server.mjs";
+import { chromium } from "@playwright/test";
+import { AxeBuilder } from "@axe-core/playwright";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+const { origin, stop } = await serve();
+const browser = await chromium.launch({ channel });
+const errors = new Set(),
+  manual = new Set(),
+  outside = new Set(),
+  titles = new Set(),
+  cards = new Set();
+const expect = (pass, message) => {
+  if (!pass) errors.add(message);
+};
+async function scan(p, id) {
+  const result = await new AxeBuilder({ page: p }).withTags([
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa",
+    "best-practice",
+  ]).analyze();
+  for (const test of result.violations) {
+    for (const node of test.nodes) {
+      errors.add(
+        [id, test.id, node.target.join(" "), node.failureSummary.slice(0, 185)]
+          .join(" "),
+      );
+    }
+  }
+  for (const t of result.incomplete) manual.add(t.id);
+}
+function attach(p) {
+  p.setDefaultTimeout(5000);
+  p.on("pageerror", (e) => errors.add(e.message));
+  p.on("response", (r) => {
+    if (r.status() >= 400 && !r.url().includes("missing-test")) {
+      errors.add("Failed resource " + r.url());
+    }
+  });
+}
+async function metadata(p, path) {
+  const canonical = "https://nikanradan.com" + path;
+  const info = await p.evaluate(() => ({
+    title: document.title,
+    lang: document.documentElement.lang,
+    canonical: document.querySelector("link[rel=canonical]")?.href,
+    tags: Object.fromEntries(
+      [...document.querySelectorAll("meta")].map(
+        (x) => [x.name || x.getAttribute("property"), x.content],
+      ),
+    ),
+    graph: JSON.parse(
+      document.querySelector('script[type="application/ld+json"]')
+        .textContent,
+    )["@graph"],
+    links: [
+      ...document.querySelectorAll("a[href],img[src],script[src],link[href]"),
+    ].map((el) => el.href || el.src),
+    headings: document.querySelectorAll("h1").length,
+  }));
+  titles.add(info.title);
+  const m = info.tags;
+  expect(
+    info.canonical === canonical && m["og:url"] === canonical &&
+      info.lang === "en" && info.headings === 1,
+    path + " canonical or heading",
+  );
+  expect(
+    info.title === m["og:title"] && info.title === m["twitter:title"] &&
+      m.description === m["og:description"] &&
+      m.description === m["twitter:description"],
+    path + " metadata",
+  );
+  expect(
+    info.graph.some((x) =>
+      x["@type"] === (path === "/" ? "ProfilePage" : "SoftwareSourceCode")
+    ),
+    path + " JSON-LD",
+  );
+  const img = m["og:image"];
+  cards.add(img);
+  expect(
+    img === m["twitter:image"] &&
+      m["og:image:alt"] === m["twitter:image:alt"] &&
+      m["og:image:alt"]?.length > 5 &&
+      img.startsWith("https://nikanradan.com/social/"),
+    path + " preview",
+  );
+  const png = fs.readFileSync("dist" + new URL(img).pathname);
+  expect(
+    png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630,
+    img + " size",
+  );
+  for (const link of info.links) {
+    const u = new URL(link);
+    if (u.origin !== origin && u.hostname !== "nikanradan.com") {
+      if (u.protocol === "https:") outside.add(link);
+      continue;
+    }
+    const file = "dist" + u.pathname +
+      (u.pathname.endsWith("/") ? "index.html" : "");
+    expect(fs.existsSync(file), "Missing " + file);
+    if (u.hash && fs.existsSync(file)) {
+      expect(
+        fs.readFileSync(file, "utf8").includes('id="' + u.hash.slice(1) + '"'),
+        "Missing fragment " + link,
+      );
+    }
+  }
+}
+try {
+  assert.equal(pages.length, 8);
+  for (const colorScheme of ["light", "dark"]) {
+    const ctx = await browser.newContext({
+      colorScheme,
+      reducedMotion: "reduce",
+    });
+    const p = await ctx.newPage();
+    attach(p);
+    for (const path of [...pages, "/missing-test/"]) {
+      const is404 = path.includes("missing-test");
+      await p.setViewportSize({ width: 1280, height: 900 });
+      const res = await p.goto(origin + path);
+      expect(res.status() === (is404 ? 404 : 200), path + " status");
+      await p.evaluate(() => document.fonts.ready);
+      if (!is404 && colorScheme === "light") await metadata(p, path);
+      if (is404) {
+        expect(
+          (await p.locator("meta[name=robots]").getAttribute("content"))
+            .includes("noindex"),
+          "404 indexing",
+        );
+      }
+      for (const width of [1280, 320]) {
+        await p.setViewportSize({ width, height: width === 320 ? 720 : 900 });
+        if (width === 320 && path.includes("projects")) {
+          await p.locator(".source-index").evaluate((d) => d.open = true);
+        }
+        expect(
+          await p.evaluate(() =>
+            document.documentElement.scrollWidth <= innerWidth
+          ),
+          path + " overflow " + width,
+        );
+        await scan(p, path + " " + colorScheme + " " + width);
+        await p.addStyleTag({
+          content:
+            "*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}",
+        });
+        expect(
+          await p.evaluate(() =>
+            document.documentElement.scrollWidth <= innerWidth
+          ),
+          path + " spaced text " + width,
+        );
+        await p.evaluate(() =>
+          document.head.lastElementChild?.tagName === "STYLE" &&
+          document.head.lastElementChild.remove()
+        );
+      }
+      console.log("Audited", colorScheme, path);
+    }
+    await ctx.close();
+  }
+  assert.equal(titles.size, 8);
+  assert.equal(cards.size, 8);
+  const ctx = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    reducedMotion: "reduce",
+  });
+  const p = await ctx.newPage();
+  attach(p);
+  for (const path of ["/", "/projects/apk-shelf/"]) {
+    await p.goto(origin + path);
+    await p.keyboard.press("Tab");
+    assert.equal(
+      await p.evaluate(() => document.activeElement.className),
+      "skip",
+    );
+    await p.keyboard.press("Enter");
+    assert.equal(
+      await p.evaluate(() => document.activeElement.id),
+      path === "/" ? "intro" : "content",
+    );
+    for (const [trigger, menu] of [["hamburger", "nav"], ["theme", "themes"]]) {
+      await p.focus("#" + trigger);
+      await p.keyboard.press("Enter");
+      await p.keyboard.press("Tab");
+      assert.ok(
+        await p.evaluate(
+          (id) => document.getElementById(id).contains(document.activeElement),
+          menu,
+        ),
+      );
+      await scan(p, menu);
+      await p.keyboard.press("Escape");
+      assert.equal(await p.evaluate(() => document.activeElement.id), trigger);
+    }
+  }
+  const shot = p.locator(".hero-shot button");
+  await shot.focus();
+  await p.keyboard.press("Enter");
+  await p.locator("dialog[open]").waitFor();
+  await scan(p, "screenshot");
+  await p.click(".zoom");
+  await p.keyboard.press("ArrowRight");
+  assert.ok(
+    await p.locator(".viewer-image").evaluate((el) => el.scrollLeft > 0),
+  );
+  await p.keyboard.press("Escape");
+  assert.ok(await shot.evaluate((el) => el === document.activeElement));
+  // Keyboard zoom, focus containment, the selected theme, and announcement text.
+  await p.click("#theme");
+  await p.click("[data-choice=light]");
+  await p.reload();
+  assert.ok(await p.locator("#theme [data-mode=light]").isVisible());
+  await p.click("#theme");
+  await p.click("[data-choice=system]");
+  await p.emulateMedia({ colorScheme: "dark" });
+  assert.ok(await p.locator("#theme [data-mode=system]").isVisible());
+  assert.equal(
+    await p.evaluate(() =>
+      getComputedStyle(document.documentElement).colorScheme
+    ),
+    "dark",
+  );
+  await p.emulateMedia({ forcedColors: "active" });
+  await p.goto(origin);
+  await p.locator(".filters button").nth(2).click();
+  await p.waitForFunction(() =>
+    document.querySelectorAll(".project").length === 2
+  );
+  expect(
+    await p.locator(".filters [aria-pressed=true]").innerText() === "Libraries",
+    "Filters",
+  );
+  await p.emulateMedia({ forcedColors: "none", colorScheme: "light" });
+  for (const path of pages) {
+    await p.goto(origin + path);
+    // 1280 CSS pixels at 200% and 400% zoom have 640 and 320 CSS pixels of available width.
+    for (const [width, height] of [[640, 400], [320, 200], [844, 390]]) {
+      await p.setViewportSize({ width, height });
+      expect(
+        await p.evaluate(() =>
+          document.documentElement.scrollWidth <= innerWidth
+        ),
+        path + " reflow " + width,
+      );
+    }
+    const tree = await p.locator("body").ariaSnapshot();
+    expect(
+      tree.includes('heading "') && tree.includes('link "Skip to content"') &&
+        !tree.includes("undefined"),
+      path + " accessibility tree",
+    );
+    if (path === "/") continue;
+    const example = p.locator(".example");
+    await example.scrollIntoViewIfNeeded();
+    await p.waitForSelector("astro-island:not([ssr]) .example");
+    for (const button of await example.locator(".filters button").all()) {
+      await button.focus();
+      await p.keyboard.press("Space");
+      await button.locator("xpath=self::*[@aria-pressed='true']").waitFor();
+    }
+    await p.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async (t) => {
+            window.snippetText = t;
+          },
+        },
+      });
+    });
+    const snippet = p.locator(".snippet:visible").first();
+    await snippet.locator("button").focus();
+    await p.keyboard.press("Enter");
+    await snippet.locator(".copied").waitFor();
+    assert.equal(
+      await p.evaluate(() => window.snippetText),
+      await snippet.locator("code").textContent(),
+    );
+  }
+  await ctx.close();
+  fs.mkdirSync("reports", { recursive: true });
+  fs.writeFileSync(
+    "reports/external-links.json",
+    JSON.stringify([...outside], null, 2),
+  );
+  fs.writeFileSync(
+    "reports/accessibility.json",
+    JSON.stringify(
+      { pages, manual: [...manual], errors: [...errors] },
+      null,
+      2,
+    ),
+  );
+  console.log("Manual review", ...manual);
+  console.log("Findings:", errors.size, ...[...errors].slice(0, 4));
+  if (errors.size) process.exitCode = 1;
+} finally {
+  await browser.close();
+  stop();
+}

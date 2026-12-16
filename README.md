@@ -1,0 +1,74 @@
+# Nikan Radan · Software engineering portfolio
+
+Static Astro site with React, Motion, Tailwind CSS, Lucide, TypeScript and Deno. SVG artwork is generated during the build. All fonts and the résumé are hosted with the site. No database, analytics service or API key is required.
+
+## Local development
+
+Install Deno 2.9.9. From the project root run
+
+```sh
+deno install --frozen
+deno task dev
+```
+
+The project extends `astro/tsconfigs/strictest`. The GitHub Pages workflow runs the same lint and type checks before building the site.
+
+To check a production build run
+
+```sh
+deno task lint
+deno task check
+deno task build
+deno task preview
+```
+
+## Publishing at nikanradan.com
+
+The build targets the root of https://nikanradan.com/ and outputs eight indexable pages. The production archive contains the contents of dist. The single HTML preview is for local viewing only. It uses query links and omits production-only search metadata.
+
+1. Use the source archive at the root of the GitHub repository. Include the hidden .github directory. In Settings → Pages, select GitHub Actions. Verify ownership and set the custom domain to nikanradan.com in Pages settings before switching web DNS. The included CNAME is useful for static hosts, and the Actions deployment also requires the Pages setting.
+2. The Publish portfolio workflow runs on pushes to main or manual dispatch. It installs dependencies, checks types and lint, generates images and HTML, runs the browser tests and Lighthouse, and uploads the build to Pages. Only a successful build can deploy. The reports are a separate Actions artifact.
+3. Follow [GitHub's custom domain guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site) when ready to switch. Preserve the existing site backup and mail records. Configure www to resolve to the primary domain, enable Enforce HTTPS once available and confirm redirects from HTTP and www. A host using the ready-built archive should serve 404.html with status 404, compress text, and cache versioned assets separately from HTML.
+4. Five static redirect pages cover /contact/, /portfolio/, /other-projects/, /portfolio/car-shop/ and /portfolio-category/spring-boot/. They are excluded from the sitemap. Where the host supports server redirects, prefer permanent redirects to the same targets. Redirect /wp-content/uploads/2026/03/Nikan-Radan-Programmer.pdf to /Nikan-Radan-Resume.pdf if the host allows this. The omitted WordPress projects do not have equivalent detail pages.
+5. After launch, inspect the homepage and one project with [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/) and [Sharing Debugger](https://developers.facebook.com/tools/debug/). Verify the previews in messaging clients without sending a message. The homepage and all projects use different hashed PNGs. Each card has a 1200 × 630 canvas.
+6. Verify ownership in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters/). Submit https://nikanradan.com/sitemap-index.xml to both. Inspect the eight canonical URLs and check crawl status, redirects and traffic after indexing. Validate the production pages in [Schema Markup Validator](https://validator.schema.org/). No tracker or service credential is included.
+
+## Build and test
+
+Use Node.js 24 or later for browser tooling and Deno 2.9.9 for project tasks. The development server renders the original inline SVG. The production build generates share cards, icons, hashed background SVGs and legacy redirects after Astro finishes. Use the full build command to check these files.
+
+    deno install --frozen
+    deno task lint
+    deno task check
+    deno task build
+    deno task test
+    deno task audit
+    node scripts/links.mjs
+
+The tests use a temporary local server and the installed Chrome browser. On CI, install Chromium using the Playwright CLI and set PORTFOLIO_BROWSER to chromium as shown in the workflow. Test reports go to reports/. The optional external link checker reads the URL list from the browser tests. It records access restrictions separately from HTTP 404 and 410 results.
+
+The color scheme, navigation, semantic headings, local fragments, static metadata, keyboard controls, accessible names, narrow layouts, and WCAG checks are exercised in the browser tests. Use NVDA or VoiceOver for final assisted reading, especially for screenshot zoom, copied code, and the PDF reading order. Lighthouse performance scores are lab samples. INP needs real-user data.
+
+Edit page descriptions and schema in src/seo.ts, metadata in src/components/Metadata.astro, and the image generator in scripts/cards.mjs. The build uses the original SVG art and the APK Shelf screenshot. Inter glyphs are converted to paths during rasterization. Runtime fonts are self-hosted.
+
+
+## Editing
+
+- Edit contact information and project copy in `src/projects.ts`. Project cards link to static pages at `/projects/<slug>/`. Edit the overview, walkthroughs, examples and source links for each page in `src/studies.ts`. Astro builds the pages from `src/pages/projects/[slug].astro`. The interactive examples in `src/components/Example.tsx` illustrate behavior with local sample data.
+- Edit education, profile and navigation in `src/pages/index.astro` and `src/components/Header.astro`. Replace `public/Nikan-Radan-Resume.pdf` to update the download.
+- Edit the theme and responsive layout in `src/site.css`. System mode follows the OS and defaults to dark if color scheme detection is unavailable. A visitor's override stays in browser storage.
+- The mountain landscape is in `src/components/Horizon.astro`. The project illustrations are in `src/components/Emblem.tsx`. Font licenses are under `public/licenses/`.
+
+The source archive is the editable version. The separate single-file HTML preview is for offline viewing.
+
+## Code examples
+
+Each block in `src/studies.ts` with a `code` field also has a `caption` and a `language`. Supported values are `kotlin`, `java`, `bash`, `dotenv`, `properties`, and `text`. Use `text` for plain output. The interactive input examples are in `src/examples.ts`.
+
+The shared `Snippet.astro` component uses Astro’s Shiki integration at build time. Catppuccin Latte and Mocha follow the page color scheme. JetBrains Mono is served locally. Source snippets with eight or more lines use CSS counters so line numbers stay out of copied text. If a browser denies clipboard access, the button selects the text for manual copying.
+
+## Project evidence
+
+- The five original APK Shelf screenshots in `public/apk-shelf/` come from [the application's documentation](https://github.com/SmushyTaco/APK-Shelf/tree/HEAD/docs/screenshots). These are PNG captures of the desktop application. The other project artwork, logo, icons, and landscape remain vector graphics.
+- The Event Library figures in `src/components/Benchmark.astro` use the single-thread BaselinePostBenchmark in the linked December 2025 JMH results. The displayed overhead is the difference between the two unrounded means. The page links to the source and raw results at the reviewed revision.
+- Text between tilde characters in project paragraphs is rendered as inline code. Code blocks, inventory rows, interactive examples, and screenshots are typed separately in `src/studies.ts`.
