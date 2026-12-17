@@ -130,8 +130,10 @@ const list = homeHref + "#projects";
     }
     document.querySelectorAll<HTMLButtonElement>(".product-shot button").forEach((button) => {
       button.addEventListener("click", () => {
-        const img = button.querySelector("img")!.cloneNode() as HTMLImageElement;
-        img.loading = "eager";
+        const thumbnail = button.querySelector("img")!;
+        const img = new Image();
+        img.alt = thumbnail.alt;
+        img.src = thumbnail.currentSrc || thumbnail.src;
         frame.replaceChildren(img);
         viewer.querySelector("#shot-caption")!.textContent = button.nextElementSibling!.textContent;
         resize(false);

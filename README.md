@@ -22,6 +22,16 @@ deno task build
 deno task preview
 ```
 
+## Screenshot optimization
+
+Production builds use [RasterRank](https://github.com/SmushyTaco/RasterRank) through `@rasterrank/core/astro`. The `exhaustive` preset compares lossless WebP, AVIF, JPEG XL and PNG encodings by file size. The `compatible` output orders verified alternatives from smallest to largest in a `<picture>` and keeps a PNG fallback for each APK Shelf screenshot. The zoom viewer reuses the browser's selected image. SVG artwork, social preview PNGs and icons stay separate.
+
+Development uses the originals in `public/apk-shelf/`. The repository includes precomputed encodings in `rasterrank-cache/` so a fresh checkout can build quickly even if GitHub Actions has evicted its cache. Only `dist/` is deployed.
+
+After changing screenshots, the encoder version or compression settings, run `deno task build` locally and include the resulting additions and deletions in `rasterrank-cache/` in the same commit. The build copies matching entries into the ignored `.rasterrank/` working directory, which Actions also caches. RasterRank checks each hit against the original pixels. Missing or invalid entries trigger a new search, which can take several minutes per image.
+
+After optimization succeeds without warnings, the build updates the repository cache and removes obsolete entries from both directories. It never commits changes or pushes from CI. To force a full recompression, move both cache directories aside before building. When upgrading RasterRank, check the cache counts in the build log. The integration in `scripts/rasterrank.mjs` uses the pinned package’s internal cache helpers because 1.0.1 has no public cache-key API.
+
 ## Publishing at nikanradan.com
 
 The build targets the root of https://nikanradan.com/ and outputs eight indexable pages. The production archive contains the contents of dist. The single HTML preview is for local viewing only. It uses query links and omits production-only search metadata.

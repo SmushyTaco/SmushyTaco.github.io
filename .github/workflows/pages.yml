@@ -30,6 +30,13 @@ jobs:
       - run: deno install --frozen
       - run: deno task lint
       - run: deno task check
+      - name: Cache verified RasterRank encodings
+        uses: actions/cache@v6
+        with:
+          path: .rasterrank
+          key: rasterrank-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('deno.lock', 'astro.config.mjs', 'scripts/rasterrank.mjs') }}-${{ hashFiles('public/**', 'rasterrank-cache/*.bin') }}
+          restore-keys: |
+            rasterrank-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('deno.lock', 'astro.config.mjs', 'scripts/rasterrank.mjs') }}-
       - run: deno task build
       - run: node node_modules/@playwright/test/cli.js install --with-deps chromium
       - run: deno task test

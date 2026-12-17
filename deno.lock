@@ -10,6 +10,7 @@
     "npm:@fontsource-variable/manrope@5.3.2": "5.3.2",
     "npm:@fontsource/inter@5.3.2": "5.3.2",
     "npm:@playwright/test@1.66.0": "1.66.0",
+    "npm:@rasterrank/core@1.0.1": "1.0.1",
     "npm:@resvg/resvg-js@2.6.2": "2.6.2",
     "npm:@tailwindcss/vite@4.3.5": "4.3.5_vite@8.4.2",
     "npm:@types/react-dom@19.3.0": "19.3.0_@types+react@19.3.3",
@@ -694,6 +695,57 @@
         "modern-tar",
         "yargs"
       ],
+      "bin": true
+    },
+    "@rasterrank/core@1.0.1": {
+      "integrity": "sha512-xx5ru3hHhV3gqVCds3bGwXDV+28GE76P0NJ/Rxzw+cEnMJG/p6NyhsgsZinRngPfzBeGvzYE/DUYIkwfRH3BCQ==",
+      "dependencies": [
+        "parse5"
+      ],
+      "optionalDependencies": [
+        "@rasterrank/darwin-arm64",
+        "@rasterrank/darwin-x64",
+        "@rasterrank/linux-arm64",
+        "@rasterrank/linux-x64",
+        "@rasterrank/win32-arm64",
+        "@rasterrank/win32-x64"
+      ],
+      "bin": true
+    },
+    "@rasterrank/darwin-arm64@1.0.1": {
+      "integrity": "sha512-O4uUeKbM/YES6sCxVMtnhWM1ImUfuMcpSAVwSVk/YdaP/4Lrr02+iesxGnFZQWsiT9RB+2CGhyMJKJ5AU531Sw==",
+      "os": ["darwin"],
+      "cpu": ["arm64"],
+      "bin": true
+    },
+    "@rasterrank/darwin-x64@1.0.1": {
+      "integrity": "sha512-YUft98K/bPEKgGh7los9P2VK+VbePAgwvE9eIPiiRA3soWwaH+DHb7uSPdWvexa+Pm/RbFQisQFwGBODtVkAuA==",
+      "os": ["darwin"],
+      "cpu": ["x64"],
+      "bin": true
+    },
+    "@rasterrank/linux-arm64@1.0.1": {
+      "integrity": "sha512-80F9dtjZ6fMCg+t/ZI0LjXTreW/+WJmhs2hxeg5iAU+n4Nm4zg2t9tyMY4bz5XJsj9xm5BsgSgzuienhmTWCGg==",
+      "os": ["linux"],
+      "cpu": ["arm64"],
+      "bin": true
+    },
+    "@rasterrank/linux-x64@1.0.1": {
+      "integrity": "sha512-+okGBiAYTqNzXm7NfGtmTSEh7IJpAb+eGAfxLzL9p6jtAXu/eHSgEj+EmOlHwmvWFjUyfa6Ni7FIosxiYCUAsA==",
+      "os": ["linux"],
+      "cpu": ["x64"],
+      "bin": true
+    },
+    "@rasterrank/win32-arm64@1.0.1": {
+      "integrity": "sha512-AqNQKFUhsYzrI4BKnYJlHZJiqm16/mmil8pbx/9TGYsNFz+rGYMcKdXeg/GFBu1Za2t+fsMZr3NeVRnYkmPghA==",
+      "os": ["win32"],
+      "cpu": ["arm64"],
+      "bin": true
+    },
+    "@rasterrank/win32-x64@1.0.1": {
+      "integrity": "sha512-kj8qJ6o1VmtMQ7j09Z0sk2tALhP3fqv7U9gH+9oXAkFLYYkOSuL1f1eycfk8qonAXgUTt9tJJWQEqxVExWNCrg==",
+      "os": ["win32"],
+      "cpu": ["x64"],
       "bin": true
     },
     "@resvg/resvg-js-android-arm-eabi@2.6.2": {
@@ -2008,6 +2060,12 @@
     "package-manager-detector@1.10.0": {
       "integrity": "sha512-FlC7wr4YYRfVyk1E3u3qwi7Vh6qVvPowYkHQSDEoSKCN0o0F7w0TzNfJSBb/1rwEQbU3c96Exx/2vMYiCIx+wQ=="
     },
+    "parse5@8.1.1": {
+      "integrity": "sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==",
+      "dependencies": [
+        "entities@9.0.0"
+      ]
+    },
     "path-browserify@1.0.1": {
       "integrity": "sha512-b7uo2UCUOYZcnF/3ID0lulOJi/bafxa1xPe7ZPsammBSpjSWQkjNxlt635YGS2MiR9GjvuXCtz2emr3jbsz98g=="
     },
@@ -2735,6 +2793,7 @@
         "npm:@fontsource-variable/manrope@5.3.2",
         "npm:@fontsource/inter@5.3.2",
         "npm:@playwright/test@1.66.0",
+        "npm:@rasterrank/core@1.0.1",
         "npm:@resvg/resvg-js@2.6.2",
         "npm:@tailwindcss/vite@4.3.5",
         "npm:@types/react-dom@19.3.0",

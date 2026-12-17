@@ -86,7 +86,7 @@ async function metadata(p, path) {
     img === m["twitter:image"] &&
       m["og:image:alt"] === m["twitter:image:alt"] &&
       m["og:image:alt"]?.length > 5 &&
-      img.startsWith("https://nikanradan.com/social/"),
+      img.startsWith("https://nikanradan.com/social/") && img.endsWith(".png"),
     path + " preview",
   );
   const png = fs.readFileSync("dist" + new URL(img).pathname);
@@ -200,10 +200,41 @@ try {
       assert.equal(await p.evaluate(() => document.activeElement.id), trigger);
     }
   }
+  const screenshots = await p.locator(".product-shot img").evaluateAll((images) =>
+    images.map((img) => ({
+      fallback: new URL(img.src).pathname,
+      sources: Array.from(img.closest("picture")?.querySelectorAll("source") ?? [], (source) => ({
+        path: new URL(source.srcset, document.baseURI).pathname,
+        type: source.type,
+      })),
+    }))
+  );
+  assert.ok(screenshots.some(({ sources }) => sources.length > 0), "Missing RasterRank sources");
+  for (const { fallback, sources } of screenshots) {
+    assert.match(fallback, /^\/apk-shelf\/.+\.png$/);
+    let previous = 0;
+    for (const { path, type } of sources) {
+      assert.match(path, /^\/apk-shelf\/.+\.(webp|avif|jxl)$/);
+      assert.equal(type, "image/" + path.split(".").pop());
+      const size = fs.statSync("dist" + path).size;
+      assert.ok(size > 0 && size >= previous, "Out-of-order image " + path);
+      previous = size;
+    }
+    assert.ok(previous <= fs.statSync("dist" + fallback).size, fallback);
+  }
   const shot = p.locator(".hero-shot button");
+  const selected = await shot.locator("img").evaluate(async (img) => {
+    await img.decode();
+    return img.currentSrc;
+  });
   await shot.focus();
   await p.keyboard.press("Enter");
   await p.locator("dialog[open]").waitFor();
+  const enlarged = await p.locator(".viewer-image img").evaluate(async (img) => {
+    await img.decode();
+    return img.currentSrc;
+  });
+  assert.equal(enlarged, selected);
   await scan(p, "screenshot");
   await p.click(".zoom");
   await p.keyboard.press("ArrowRight");
