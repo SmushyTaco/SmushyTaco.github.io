@@ -34,9 +34,9 @@ jobs:
         uses: actions/cache@v6
         with:
           path: .rasterrank
-          key: rasterrank-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('deno.lock', 'astro.config.mjs', 'scripts/rasterrank.mjs') }}-${{ hashFiles('public/**', 'rasterrank-cache/*.bin') }}
+          key: rasterrank-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('deno.lock', 'astro.config.mjs') }}-${{ hashFiles('public/**', 'rasterrank-cache/**') }}
           restore-keys: |
-            rasterrank-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('deno.lock', 'astro.config.mjs', 'scripts/rasterrank.mjs') }}-
+            rasterrank-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('deno.lock', 'astro.config.mjs') }}-
       - run: deno task build
       - run: node node_modules/@playwright/test/cli.js install --with-deps chromium
       - run: deno task test

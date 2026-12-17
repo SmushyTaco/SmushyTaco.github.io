@@ -28,9 +28,9 @@ Production builds use [RasterRank](https://github.com/SmushyTaco/RasterRank) thr
 
 Development uses the originals in `public/apk-shelf/`. The repository includes precomputed encodings in `rasterrank-cache/` so a fresh checkout can build quickly even if GitHub Actions has evicted its cache. Only `dist/` is deployed.
 
-After changing screenshots, the encoder version or compression settings, run `deno task build` locally and include the resulting additions and deletions in `rasterrank-cache/` in the same commit. The build copies matching entries into the ignored `.rasterrank/` working directory, which Actions also caches. RasterRank checks each hit against the original pixels. Missing or invalid entries trigger a new search, which can take several minutes per image.
+After changing screenshots, codecs or compression settings, run `deno task build` locally. Include the resulting changes to `rasterrank-cache/*.bin` and `rasterrank-cache/rasterrank-usage.json` in the same commit. RasterRank uses the index to remove unused entries after a successful build. The `portfolio` project name keeps that history consistent across checkouts.
 
-After optimization succeeds without warnings, the build updates the repository cache and removes obsolete entries from both directories. It never commits changes or pushes from CI. To force a full recompression, move both cache directories aside before building. When upgrading RasterRank, check the cache counts in the build log. The integration in `scripts/rasterrank.mjs` uses the pinned package’s internal cache helpers because 1.0.1 has no public cache-key API.
+The Astro integration in `astro.config.mjs` checks the ignored `.rasterrank/` working cache first, then the repository cache. It verifies each candidate against the original pixels. Missing or invalid entries trigger a new search, which can take several minutes per image. With `CI=true`, the repository cache is read-only and GitHub Actions saves the working cache for future builds. To force a full local recompression, move both cache directories aside before building.
 
 ## Publishing at nikanradan.com
 

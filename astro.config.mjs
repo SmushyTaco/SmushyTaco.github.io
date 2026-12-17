@@ -1,5 +1,6 @@
 import { defineConfig } from "astro/config";
-import portfolioImages from "./scripts/rasterrank.mjs";
+import rasterRank from "@rasterrank/core/astro";
+import { env } from "node:process";
 import react from "@astrojs/react";
 import tailwind from "@tailwindcss/vite";
 import sitemap from "@astrojs/sitemap";
@@ -13,7 +14,18 @@ export default defineConfig({
     sitemap({
       filter: (url) => !/\/404(?:\.html|\/)?$/.test(new URL(url).pathname),
     }),
-    portfolioImages(),
+    rasterRank({
+      effort: "exhaustive",
+      output: "compatible",
+      cache: {
+        directory: ".rasterrank",
+        seedDirectory: "rasterrank-cache",
+        updateSeed: env.CI !== "true",
+        project: "portfolio",
+      },
+      onWarning: (message) => console.warn("[rasterrank]", message),
+      timeoutMs: 180_000,
+    }),
   ],
   devToolbar: { enabled: false },
   vite: { plugins: [tailwind()] },

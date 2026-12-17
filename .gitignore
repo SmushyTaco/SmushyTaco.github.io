@@ -3,6 +3,7 @@ node_modules/
 .rasterrank/
 /rasterrank-cache/*
 !/rasterrank-cache/*.bin
+!/rasterrank-cache/rasterrank-usage.json
 dist/
 .env
 .DS_Store
