@@ -7,9 +7,17 @@ export type Screenshot = {
   alt: string;
   caption: string;
 };
+export const libraryShot: Screenshot = {
+  shot: "shelf",
+  width: 2160,
+  height: 1230,
+  alt: "APK Shelf library showing two variants of the same app version across three device profiles.",
+  caption: "APK Shelf on desktop. Two distinct file sets share the same package name and version.",
+};
+
 export type CodeBlock = {
   code: string;
-  language: "bash" | "java" | "kotlin" | "dotenv" | "properties" | "text";
+  language: "typescript" | "bash" | "java" | "kotlin" | "dotenv" | "properties" | "text";
   caption: string;
 };
 type Block =
@@ -18,7 +26,8 @@ type Block =
   | CodeBlock
   | { rows: string[][]; caption: string }
   | { example: true }
-  | { benchmark: true };
+  | { benchmark: true }
+  | { encodings: true };
 export type Study = {
   kind: string;
   stack: string[];
@@ -33,7 +42,118 @@ export const benchmarkSources = {
   "results":
     "https://github.com/SmushyTaco/Event-Library/blob/9a90c1d062f2129095c30a11152ba0ae2ecea527/benchmarks/results/results-2025-12-11.json",
 };
+const rasterSource = "https://github.com/SmushyTaco/RasterRank/blob/v1.0.2/";
 export const studies: Record<Project["repo"], Study> = {
+  RasterRank: {
+    kind: "Image optimization library & CLI",
+    stack: [
+      "TypeScript", "C++", "Node.js", "CMake", "libwebp", "libavif", "libjxl",
+      "libpng", "Astro", "Vite", "GitHub Actions",
+    ],
+    intro:
+      "RasterRank is a TypeScript library and command-line tool that finds the smallest lossless encoding of an image. It compares WebP, AVIF, JPEG XL and PNG, verifies each candidate against the source and returns the results in order of file size.",
+    chapters: [
+      {
+        id: "results",
+        label: "Compression results",
+        title: "Image compression on this site",
+        blocks: [
+          "I built RasterRank to choose an image format separately for each asset in a static site build. A format that compresses a photograph well can produce a much larger file for a screenshot with sharp text and flat colors.",
+          { encodings: true },
+        ],
+      },
+      {
+        id: "architecture",
+        label: "Native codecs",
+        title: "TypeScript API and native codecs",
+        blocks: [
+          "I separated the ranking logic from the codec implementations. TypeScript plans the search, tracks memory limits and orders the results. A C++ executable calls the native libraries for each format. The two processes exchange binary data through standard input and output.",
+          "I published the API and CLI as ~@rasterrank/core~ on npm. Six optional packages provide native executables for x64 and ARM64 on Windows, macOS and Linux. The library resolves the executable for the host operating system and processor at runtime.",
+          {
+            language: "typescript",
+            caption: "Rank a screenshot and select PNG-compatible fallbacks",
+            code: 'import { rank } from "@rasterrank/core";\n\nconst results = await rank("public/apk-shelf/shelf.png", {\n  effort: "exhaustive",\n  cache: true,\n});\n\nfor (const image of results.fallbacks({ baseline: "png" })) {\n  console.log(image.format, image.size);\n}',
+          },
+          "The API retains the smallest verified result for each format and includes the original file by default. The ~fallbacks()~ method selects the formats smaller than the requested baseline and places that baseline last.",
+        ],
+      },
+      {
+        id: "precision",
+        label: "Bit depth",
+        title: "Exact bit-depth selection",
+        blocks: [
+          "An image’s bit depth describes the range available to each channel. A 16-bit PNG can store 65,536 different values per channel, but a particular image may use only values that an 8-bit codec can represent exactly.",
+          "I implemented a precision check before encoding. For integer channels, RasterRank finds the greatest common divisor of the sample values and the maximum channel value. Dividing the maximum by that divisor gives a common denominator for all the normalized samples. A candidate depth qualifies only if its maximum value is divisible by that denominator.",
+          "For a 16-bit to 8-bit conversion, the maximum values are 65,535 and 255. Their ratio is 257, so every 16-bit sample must be a multiple of 257.",
+          { example: true },
+          "The same calculation works for other integer depths. Floating-point inputs use separate checks. For example, an image can move from 32-bit to 16-bit floating point only when every sample survives the conversion exactly.",
+        ],
+      },
+      {
+        id: "verification",
+        label: "Lossless verification",
+        title: "Verifying the decoded output",
+        blocks: [
+          "I made lossless verification a condition for entering the ranking. RasterRank decodes the encoded bytes and compares dimensions, color information and channel values against the source. It checks RGB values even when alpha is zero, so a codec cannot silently discard color data in transparent pixels.",
+          "For animations, RasterRank compares the fully composited frames, frame durations, loop count and any separate poster image. This matters for GIF and animated PNG inputs because a frame may update only a small region of the previous image.",
+          "JPEG XL also supports reversible recompression of existing JPEG files. RasterRank checks that it can reconstruct the original JPEG byte for byte and that the decoded pixels match. These checks cover different failure modes because JPEG decoders can round the same coefficients differently.",
+        ],
+      },
+      {
+        id: "search",
+        label: "Encoder search",
+        title: "Searching JPEG XL settings",
+        blocks: [
+          "The exhaustive preset spends more build time testing encoder settings. For JPEG XL, I varied the size of pixel groups, the use of palettes for repeated colors, patch detection for repeated regions and the predictor used to estimate a pixel from its neighbors.",
+          "A predictor changes the differences that the encoder has to store. A left-neighbor predictor can describe a horizontal run of identical pixels with zeros, while a predictor based on the row above can do the same for vertical repetition.",
+          "Some combinations produce identical byte streams. RasterRank hashes each stream so it only needs to decode a distinct result once per search. If a stream fails verification, the search continues with the remaining candidates and keeps the smallest verified result.",
+        ],
+      },
+      {
+        id: "cache",
+        label: "Build caching",
+        title: "Reusing verified encodings",
+        blocks: [
+          "I added a content-addressed cache so changing a page’s text does not repeat an exhaustive image search. The key includes the source hash, codec version, precision choices and compression settings. A file rename leaves the key intact.",
+          "This portfolio stores the verified encodings for each screenshot in Git. A fresh build can reuse those entries even when the GitHub Actions cache is empty. RasterRank verifies each cached image against the original before reuse.",
+          {
+            language: "typescript",
+            caption: "Astro integration with a read-only seed in CI",
+            code: 'import rasterRank from "@rasterrank/core/astro";\nimport { env } from "node:process";\n\nexport default {\n  integrations: [\n    rasterRank({\n      effort: "exhaustive",\n      output: "compatible",\n      cache: {\n        directory: ".rasterrank",\n        seedDirectory: "rasterrank-cache",\n        updateSeed: env.CI !== "true",\n        project: "portfolio",\n      },\n    }),\n  ],\n};',
+          },
+          "RasterRank records the entries a project uses during a complete build. A successful run can retire obsolete entries while preserving files that another project still uses. Failed runs and individual image rankings leave the previous set intact.",
+        ],
+      },
+    ],
+    references: [
+      {
+        topic: "Ranking and verification",
+        files: [
+          ["Ranking pipeline", rasterSource + "src/core.ts"],
+          ["Precision analysis", rasterSource + "src/precision.ts"],
+          ["JPEG XL search", rasterSource + "src/jxl.ts"],
+        ],
+      },
+      {
+        topic: "Native implementation",
+        files: [
+          ["TypeScript codec adapter", rasterSource + "src/codecs.ts"],
+          ["C++ executable", rasterSource + "native/codec.cpp"],
+          ["JPEG XL encoder", rasterSource + "native/jxl.hpp"],
+        ],
+      },
+      {
+        topic: "Build integration",
+        files: [
+          ["HTML optimization", rasterSource + "src/html.ts"],
+          ["Cache management", rasterSource + "src/management.ts"],
+          ["Cache tests", rasterSource + "tests/cache.test.mjs"],
+          ["Portfolio configuration", "https://github.com/SmushyTaco/SmushyTaco.github.io/blob/main/astro.config.mjs"],
+        ],
+      },
+    ],
+    related: ["APK-Shelf", "View the optimized APK Shelf screenshots"],
+  },
   "APK-Shelf": {
     "kind": "Desktop application & CLI",
     "stack": [

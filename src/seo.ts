@@ -7,6 +7,13 @@ type Details = {
   art: string;
 };
 export const details: Record<Project["repo"], Details> = {
+  RasterRank: {
+    topic: "Lossless Image Optimization",
+    description:
+      "RasterRank is a TypeScript and C++ library that verifies lossless WebP, AVIF, JPEG XL and PNG encodings, then ranks them by file size.",
+    languages: ["TypeScript", "C++"],
+    art: "a gold landscape illustration breaking into pixels",
+  },
   "APK-Shelf": {
     topic: "Android Package Manager",
     description:
@@ -98,6 +105,8 @@ export function pageInfo(origin: URL, project?: Project) {
     knowsAbout: [
       "Kotlin",
       "Java",
+      "TypeScript",
+      "C++",
       "PostgreSQL",
       "Spring Boot",
       "Gradle",

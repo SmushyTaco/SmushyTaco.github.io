@@ -3,6 +3,20 @@ export const linkedin = "https://www.linkedin.com/in/nikan-radan/";
 export const email = "business@nikanradan.com";
 export const projects = [
   {
+    name: "RasterRank",
+    repo: "RasterRank",
+    type: "Libraries",
+    icon: "raster",
+    color: "44 96% 69%",
+    tags: ["TypeScript", "C++", "Node.js"],
+    summary:
+      "An image optimization library and CLI that verify lossless encodings and rank them by file size.",
+    links: [
+      ["npm package", "https://www.npmjs.com/package/@rasterrank/core"],
+      ["API documentation", "https://smushytaco.github.io/RasterRank/"],
+    ],
+  },
+  {
     name: "APK Shelf",
     repo: "APK-Shelf",
     type: "Applications",

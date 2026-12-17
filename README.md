@@ -26,6 +26,8 @@ deno task preview
 
 Production builds use [RasterRank](https://github.com/SmushyTaco/RasterRank) through `@rasterrank/core/astro`. The `exhaustive` preset compares lossless WebP, AVIF, JPEG XL and PNG encodings by file size. The `compatible` output orders verified alternatives from smallest to largest in a `<picture>` and keeps a PNG fallback for each APK Shelf screenshot. The zoom viewer reuses the browser's selected image. SVG artwork, social preview PNGs and icons stay separate.
 
+The RasterRank project page measures the screenshots referenced by the APK Shelf page during static rendering. It uses the public `rank()` API and the same settings as the Astro integration in `src/rasterrank.ts`. The build log reports cache hits. The chart compares file sizes by format, and the overall savings use the smallest verified file per screenshot. The page ships with the results already rendered.
+
 Development uses the originals in `public/apk-shelf/`. The repository includes precomputed encodings in `rasterrank-cache/` so a fresh checkout can build quickly even if GitHub Actions has evicted its cache. Only `dist/` is deployed.
 
 After changing screenshots, codecs or compression settings, run `deno task build` locally. Include the resulting changes to `rasterrank-cache/*.bin` and `rasterrank-cache/rasterrank-usage.json` in the same commit. RasterRank uses the index to remove unused entries after a successful build. The `portfolio` project name keeps that history consistent across checkouts.
@@ -34,14 +36,14 @@ The Astro integration in `astro.config.mjs` checks the ignored `.rasterrank/` wo
 
 ## Publishing at nikanradan.com
 
-The build targets the root of https://nikanradan.com/ and outputs eight indexable pages. The production archive contains the contents of dist. The single HTML preview is for local viewing only. It uses query links and omits production-only search metadata.
+The build targets the root of https://nikanradan.com/ and outputs nine indexable pages. The production archive contains the contents of dist. The single HTML preview is for local viewing only. It uses query links and omits production-only search metadata.
 
 1. Use the source archive at the root of the GitHub repository. Include the hidden .github directory. In Settings → Pages, select GitHub Actions. Verify ownership and set the custom domain to nikanradan.com in Pages settings before switching web DNS. The included CNAME is useful for static hosts, and the Actions deployment also requires the Pages setting.
 2. The Publish portfolio workflow runs on pushes to main or manual dispatch. It installs dependencies, checks types and lint, generates images and HTML, runs the browser tests and Lighthouse, and uploads the build to Pages. Only a successful build can deploy. The reports are a separate Actions artifact.
 3. Follow [GitHub's custom domain guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site) when ready to switch. Preserve the existing site backup and mail records. Configure www to resolve to the primary domain, enable Enforce HTTPS once available and confirm redirects from HTTP and www. A host using the ready-built archive should serve 404.html with status 404, compress text, and cache versioned assets separately from HTML.
 4. Five static redirect pages cover /contact/, /portfolio/, /other-projects/, /portfolio/car-shop/ and /portfolio-category/spring-boot/. They are excluded from the sitemap. Where the host supports server redirects, prefer permanent redirects to the same targets. Redirect /wp-content/uploads/2026/03/Nikan-Radan-Programmer.pdf to /Nikan-Radan-Resume.pdf if the host allows this. The omitted WordPress projects do not have equivalent detail pages.
 5. After launch, inspect the homepage and one project with [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/) and [Sharing Debugger](https://developers.facebook.com/tools/debug/). Verify the previews in messaging clients without sending a message. The homepage and all projects use different hashed PNGs. Each card has a 1200 × 630 canvas.
-6. Verify ownership in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters/). Submit https://nikanradan.com/sitemap-index.xml to both. Inspect the eight canonical URLs and check crawl status, redirects and traffic after indexing. Validate the production pages in [Schema Markup Validator](https://validator.schema.org/). No tracker or service credential is included.
+6. Verify ownership in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters/). Submit https://nikanradan.com/sitemap-index.xml to both. Inspect the nine canonical URLs and check crawl status, redirects and traffic after indexing. Validate the production pages in [Schema Markup Validator](https://validator.schema.org/). No tracker or service credential is included.
 
 ## Build and test
 

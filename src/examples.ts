@@ -10,6 +10,22 @@ export const examples: Record<
   Project["icon"],
   { title: string; labels: string[]; choices: Scenario[] }
 > = {
+  raster: {
+    title: "Can an 8-bit channel preserve this 16-bit value?",
+    labels: ["16-bit input", "Nearest 8-bit", "Restored"],
+    choices: [
+      [
+        "Exact match",
+        ["32,896", "128", "32,896"],
+        "128 × 257 restores the original value. WebP can compete if every other channel also passes the test.",
+      ],
+      [
+        "One step higher",
+        ["32,897", "128", "32,896"],
+        "The restored value is off by one. RasterRank rules out 8-bit encoding for the entire image.",
+      ],
+    ],
+  },
   layers: {
     title: "Release identity by language split",
     labels: ["Phone", "Tablet", "Releases"],

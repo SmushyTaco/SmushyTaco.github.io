@@ -689,33 +689,22 @@ footer {
   .showcase .project {
     grid-column: span 2;
   }
-  .showcase .project:nth-child(n+4) {
+  .showcase .project:nth-child(n+7) {
     grid-column: span 3;
     flex-direction: row;
   }
-  .showcase .project:nth-child(n+4) .art {
+  .showcase .project:nth-child(n+7) .art {
     width: 32%;
     display: grid;
     place-items: center;
     border: 0;
   }
-  .showcase .project:nth-child(n+4) .emblem {
+  .showcase .project:nth-child(n+7) .emblem {
     width: 155%;
     max-width: none;
   }
-  .showcase .project:nth-child(n+4) .cardbody {
+  .showcase .project:nth-child(n+7) .cardbody {
     padding: 21px 19px;
-  }
-}
-@media (min-width:768px) and (max-width:1023px) {
-  .showcase .project:last-child {
-    grid-column: span 2;
-    flex-direction: row;
-  }
-  .showcase .project:last-child .art {
-    width: 40%;
-    display: grid;
-    place-items: center;
   }
 }
 @media (min-width:741px) and (max-width:960px) {

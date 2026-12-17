@@ -112,7 +112,8 @@ async function metadata(p, path) {
   }
 }
 try {
-  assert.equal(pages.length, 8);
+  assert.equal(pages.length, 9);
+  assert.ok(pages.includes("/projects/rasterrank/"));
   for (const colorScheme of ["light", "dark"]) {
     const ctx = await browser.newContext({
       colorScheme,
@@ -165,8 +166,8 @@ try {
     }
     await ctx.close();
   }
-  assert.equal(titles.size, 8);
-  assert.equal(cards.size, 8);
+  assert.equal(titles.size, pages.length);
+  assert.equal(cards.size, pages.length);
   const ctx = await browser.newContext({
     viewport: { width: 390, height: 844 },
     reducedMotion: "reduce",
@@ -202,6 +203,7 @@ try {
   }
   const screenshots = await p.locator(".product-shot img").evaluateAll((images) =>
     images.map((img) => ({
+      shot: img.closest(".product-shot").dataset.shot,
       fallback: new URL(img.src).pathname,
       sources: Array.from(img.closest("picture")?.querySelectorAll("source") ?? [], (source) => ({
         path: new URL(source.srcset, document.baseURI).pathname,
@@ -209,7 +211,7 @@ try {
       })),
     }))
   );
-  assert.ok(screenshots.some(({ sources }) => sources.length > 0), "Missing RasterRank sources");
+  assert.ok(screenshots.length > 0, "Missing APK Shelf screenshots");
   for (const { fallback, sources } of screenshots) {
     assert.match(fallback, /^\/apk-shelf\/.+\.png$/);
     let previous = 0;
@@ -262,12 +264,13 @@ try {
   await p.goto(origin);
   await p.locator(".filters button").nth(2).click();
   await p.waitForFunction(() =>
-    document.querySelectorAll(".project").length === 2
+    document.querySelectorAll(".project").length === 3
   );
   expect(
     await p.locator(".filters [aria-pressed=true]").innerText() === "Libraries",
     "Filters",
   );
+  assert.equal(await p.locator(".project h3").first().innerText(), "RasterRank");
   await p.emulateMedia({ forcedColors: "none", colorScheme: "light" });
   for (const path of pages) {
     await p.goto(origin + path);
@@ -288,6 +291,42 @@ try {
       path + " accessibility tree",
     );
     if (path === "/") continue;
+    if (path === "/projects/rasterrank/") {
+      const chart = p.locator(".encodings");
+      // Compare the chart against the actual source files and browser-preferred assets.
+      const expected = [...new Map(screenshots.map(({shot, sources, fallback}) => [
+        shot,
+        {
+          source: fs.statSync("public/apk-shelf/" + shot + ".png").size,
+          best: fs.statSync("dist" + (sources[0]?.path ?? fallback)).size,
+        },
+      ])).values()];
+      const combined = expected.reduce((sum, item) => ({
+        source: sum.source + item.source,
+        best: sum.best + item.best,
+      }), { source: 0, best: 0 });
+      assert.equal(await chart.locator("option").count(), expected.length + 1);
+      for (const [index, {source, best}] of [combined, ...expected].entries()) {
+        await chart.locator("select").selectOption({ index });
+        const panel = chart.locator("[data-result]:visible");
+        const rows = await panel.locator("dl > div").evaluateAll((items) =>
+          items.map((item) => ({
+            size: Number(item.querySelector("dd").textContent.replaceAll(",", "")),
+            width: item.querySelector(".track").getBoundingClientRect().width,
+          }))
+        );
+        assert.ok(rows.length > 0 && rows.every((row, i) =>
+          row.width > 0 && row.width === rows[0].width && (!i || row.size >= rows[i - 1].size)
+        ));
+        assert.equal(rows[0].size, best);
+        assert.equal(await panel.locator(".original dd").innerText(), source.toLocaleString("en-US"));
+        assert.equal(await panel.locator(".winner dd").innerText(), best.toLocaleString("en-US"));
+        if (best < source) {
+          assert.equal(await panel.locator("strong").innerText(), ((1 - best / source) * 100).toFixed(1) + "% smaller");
+        }
+      }
+      assert.equal(await p.locator(".syntax-lang").first().innerText(), "TypeScript");
+    }
     const example = p.locator(".example");
     await example.scrollIntoViewIfNeeded();
     await p.waitForSelector("astro-island:not([ssr]) .example");

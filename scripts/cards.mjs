@@ -46,6 +46,7 @@ v.setUint32(18, 22, true);
 writeFileSync("dist/favicon.ico", new Uint8Array([...header, ...small]));
 mkdirSync("dist/social", { recursive: true });
 const colors = {
+  raster: "#fcd564",
   event: "#ba9aff",
   db: "#73c5ff",
   layers: "#7aefd3",

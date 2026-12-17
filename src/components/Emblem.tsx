@@ -33,6 +33,22 @@ export default function Emblem({ icon }: { icon: Project["icon"] }) {
           </g>
         ))}
         <g fill={"url(#g" + icon + ")"}>
+          {icon === "raster" && (
+            <>
+              <path d="M49-12V-34Q49-43 40-43H-43Q-53-43-53-33V32Q-53 42-43 42H5V30H20V16H35V2H49Z" />
+              <path d="M-53 23-21-9 1 13M-28 42 14 0 30 16" />
+              <circle cx="9" cy="-20" r="8" />
+              <g fill="currentColor" stroke="none">
+                <rect x="10" y="34" width="10" height="10" rx="1" opacity=".85" />
+                <rect x="25" y="21" width="10" height="10" rx="1" opacity=".68" />
+                <rect x="41" y="8" width="9" height="9" rx="1" opacity=".92" />
+                <rect x="29" y="39" width="8" height="8" rx="1" opacity=".5" />
+                <rect x="46" y="27" width="7" height="7" rx="1" opacity=".8" />
+                <rect x="60" y="12" width="5" height="5" rx="1" opacity=".46" />
+                <rect x="52" y="44" width="4" height="4" rx="1" />
+              </g>
+            </>
+          )}
           {icon === "layers" &&
             [24, 0, -24].map((y) => (
               <g key={y} transform={"translate(0 " + y + ")"}>

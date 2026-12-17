@@ -4,6 +4,7 @@ import Header from "../../components/Header.astro";
 import Emblem from "../../components/Emblem";
 import ProductShot from "../../components/ProductShot.astro";
 import Benchmark from "../../components/Benchmark.astro";
+import EncodingResults from "../../components/EncodingResults.astro";
 import { X, ZoomIn, ZoomOut } from "lucide-react";
 import Snippet from "../../components/Snippet.astro";
 import { examples } from "../../examples";
@@ -17,7 +18,7 @@ import {
 } from "lucide-react";
 import { github, type Project, projects } from "../../projects";
 import { homeHref, projectHref } from "../../links";
-import { studies } from "../../studies";
+import { libraryShot, studies } from "../../studies";
 interface Props {
   project: Project;
   next: Project;
@@ -48,9 +49,7 @@ const list = homeHref + "#projects";
         </div>
       </div>
       {project.repo==="APK-Shelf" ?
-          <ProductShot hero shot="shelf" width={2160} height={1230}
-            alt="APK Shelf library showing two variants of the same app version across three device profiles."
-            caption="APK Shelf on desktop. Two distinct file sets share the same package name and version."/> :
+          <ProductShot hero {...libraryShot}/> :
           <div class="art"><Emblem icon={project.icon} /></div>}
     </div>
     <div class="story" id="story">
@@ -73,6 +72,7 @@ const list = homeHref + "#projects";
             <p>{block.split("~").map((part,index)=>index%2===1?<code>{part}</code>:part)}</p>:
             "shot" in block?<ProductShot {...block}/>:
             "benchmark" in block?<Benchmark/>:
+            "encodings" in block?<EncodingResults/>:
             "example" in block?
               <Example client:visible={{ rootMargin: "600px" }} icon={project.icon}>
                 {examples[project.icon].choices.map(([option,,,input], i)=>input && (

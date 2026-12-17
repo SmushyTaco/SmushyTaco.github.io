@@ -1,0 +1,148 @@
+---
+import { devDependencies } from "../../package.json";
+import { measureScreenshots } from "../encoding-results";
+import { imageOptions } from "../rasterrank";
+
+const { samples, total, libraryFallbacks } = await measureScreenshots();
+const results = [total, ...samples];
+const bytes = (size: number) => size.toLocaleString("en-US");
+const savings = (item: typeof total) => ((1 - item.best.size / item.source) * 100).toFixed(1);
+const order = libraryFallbacks.map(({format, size}) => `${format} (${bytes(size)} bytes)`).join(" → ");
+---
+<p>
+  I integrated RasterRank into this portfolio’s Astro build. The original APK Shelf
+  screenshots total {bytes(total.source)} bytes.
+  {total.best.size < total.source
+    ? ` Choosing the smallest verified file for each screenshot reduces that to ${bytes(total.best.size)} bytes, a ${savings(total)}% reduction.`
+    : " The original files are already the smallest verified choices."}
+</p>
+<figure class="encodings">
+  <figcaption>APK Shelf · Lossless file sizes in bytes</figcaption>
+  <label hidden>
+    Screenshot
+    <select>
+      {results.map(({name}) => <option>{name}</option>)}
+    </select>
+  </label>
+  <div aria-live="polite" aria-atomic="true">
+    {results.map((sample, i) => {
+      const sizes = sample.rows.toSorted((a, b) => a.size - b.size);
+      const max = Math.max(...sizes.map(({size}) => size));
+      const winner = sample.best.format;
+      return (
+        <div data-result hidden={i !== 0}>
+          <span class="sr-only">{sample.name}</span>
+          <dl>
+            {sizes.map(({format, size}) => (
+              <div class:list={{winner: format === winner, original: format === "Original"}}>
+                <dt>{format}</dt>
+                <dd>
+                  <span class="track" aria-hidden="true"><span style={{width: size / max * 100 + "%"}}></span></span>
+                  {bytes(size)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p>{winner === "Original" ? "No verified encoding was smaller than the original." :
+            <><strong>{savings(sample)}% smaller</strong> {winner === "Best mix"
+              ? "by choosing the best format for each screenshot."
+              : `with ${winner} than the original PNG${i === 0 ? "s" : ""}.`}</>
+          }</p>
+        </div>
+      );
+    })}
+  </div>
+  <small>RasterRank {devDependencies["@rasterrank/core"]} · {imageOptions.effort} preset · Verified at build time</small>
+</figure>
+<p>
+  {libraryFallbacks.length > 1
+    ? <>For the library screenshot, the build lists these files in the <code>&lt;picture&gt;</code> element in order of preference. {order}. The browser loads the first format it supports. RasterRank leaves out any alternative that is at least as large as the PNG fallback.</>
+    : <>For the library screenshot, the PNG is already the smallest option. The build serves that file directly.</>}
+</p>
+
+<script>
+  for (const figure of document.querySelectorAll<HTMLElement>(".encodings")) {
+    const select = figure.querySelector("select")!;
+    const results = figure.querySelectorAll<HTMLElement>("[data-result]");
+    const update = () => results.forEach((item, index) => {
+      item.hidden = index !== select.selectedIndex;
+    });
+    select.addEventListener("change", update);
+    update();
+    figure.querySelector("label")!.hidden = false;
+  }
+</script>
+
+<style>
+  .encodings {
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    --inset: clamp(14px, 3vw, 24px);
+  }
+  label:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 18px var(--inset) 0;
+    color: var(--muted);
+    font-weight: 550;
+  }
+  select {
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--muted);
+    border-radius: 8px;
+    font-size: 14px;
+    padding: 7px 12px;
+    cursor: pointer;
+    max-width: 100%;
+  }
+  dl {
+    padding: 12px var(--inset);
+  }
+  dl div, dd {
+    align-items: center;
+    gap: 12px;
+  }
+  dl div {
+    display: flex;
+    padding: 7px 0;
+  }
+  dt { width: 4.5em; }
+  dd {
+    display: grid;
+    grid-template-columns: 1fr 4.75em;
+    text-align: right;
+    flex: 1;
+  }
+  .track {
+    height: 9px;
+    border-radius: 4px;
+    background: var(--line);
+  }
+  .track span {
+    display: block;
+    height: 100%;
+    background: var(--muted);
+    border-radius: inherit;
+  }
+  .original .track span {
+    background: repeating-linear-gradient(-45deg, var(--muted) 0 2px, transparent 2px 4px);
+  }
+  .winner, strong {
+    color: var(--accent);
+    font-weight: 650;
+  }
+  .winner .track span { background: var(--accent); }
+  p {
+    padding: 15px var(--inset) 0;
+    border-top: 1px solid var(--line);
+  }
+  small {
+    display: block;
+    color: var(--muted);
+    padding: 5px var(--inset) 17px;
+  }
+</style>
