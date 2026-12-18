@@ -3,6 +3,16 @@ import { chromium } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { changedPngs } from "../src/optimized-pngs.ts";
+
+// The optimizer may replace the PNG, keep it as a fallback, or skip it.
+const unchanged = '<img data-rasterrank-skip src="skip.png"><picture><img src="manual.png"></picture>';
+const input = '<img src="../art/map%20view.PNG"><img src="/base/chart.png"><img src="a.jpg">';
+const output = '<picture><source srcset="../art/rr-1.webp"><img src="../art/map%20view.PNG"></picture>' +
+  '<img src="/base/rr-2.png"><picture><img src="a.jpg"></picture>';
+assert.deepEqual(changedPngs(unchanged + input, unchanged + output, "about/index.html", "/base/"),
+  ["art/map view.PNG", "chart.png"]);
+
 const { origin, stop } = await serve();
 const browser = await chromium.launch({ channel });
 const errors = new Set(),
@@ -293,21 +303,51 @@ try {
     if (path === "/") continue;
     if (path === "/projects/rasterrank/") {
       const chart = p.locator(".encodings");
-      // Compare the chart against the actual source files and browser-preferred assets.
-      const expected = [...new Map(screenshots.map(({shot, sources, fallback}) => [
-        shot,
-        {
-          source: fs.statSync("public/apk-shelf/" + shot + ".png").size,
-          best: fs.statSync("dist" + (sources[0]?.path ?? fallback)).size,
-        },
-      ])).values()];
+      // Check unique inputs across all pages, including the APK Shelf pictures
+      // whose preferred outputs we inspected directly in the browser.
+      const expected = await chart.locator("[data-path]:not([data-path=''])").evaluateAll((panels) =>
+        panels.map((panel) => ({
+          file: panel.dataset.path,
+          best: Number(panel.querySelector(".winner data").value),
+        }))
+      );
+      const optimized = new Map(expected.map(({file, best}) => [file, best]));
+      assert.equal(optimized.size, expected.length);
+      for (const {shot, sources, fallback} of screenshots) {
+        if (sources.length || fallback.includes("/rr-")) {
+          assert.equal(optimized.get("apk-shelf/" + shot + ".png"),
+            fs.statSync("dist" + (sources[0]?.path ?? fallback)).size);
+        }
+      }
+      for (const item of expected) {
+        assert.match(item.file, /\.png$/i);
+        item.source = fs.statSync("dist/" + item.file).size;
+        assert.ok(item.best < item.source, item.file);
+      }
       const combined = expected.reduce((sum, item) => ({
         source: sum.source + item.source,
         best: sum.best + item.best,
       }), { source: 0, best: 0 });
-      assert.equal(await chart.locator("option").count(), expected.length + 1);
+      const trigger = chart.getByRole("button", { name: /^Image / });
+      const options = chart.locator(".popup button");
+      assert.equal(await options.count(), expected.length + 1);
+      await chart.evaluate((el) => el.scrollIntoView({ block: "center" }));
+      await trigger.click();
+      const scrollY = await p.evaluate(() => window.scrollY);
+      await p.mouse.wheel(0, 55);
+      await p.waitForFunction((y) => window.scrollY > y, scrollY, { timeout: 3000 });
+      assert.equal(await trigger.getAttribute("aria-expanded"), "true");
+      await p.keyboard.press("Escape");
+      assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+      assert.ok(await trigger.evaluate((el) => el === document.activeElement));
+      await p.keyboard.press("ArrowDown");
+      await p.keyboard.press("End");
+      await p.keyboard.press("Enter");
+      assert.equal(await options.last().getAttribute("aria-pressed"), "true");
       for (const [index, {source, best}] of [combined, ...expected].entries()) {
-        await chart.locator("select").selectOption({ index });
+        await trigger.click();
+        await options.nth(index).click();
+        assert.equal(await options.nth(index).getAttribute("aria-pressed"), "true");
         const panel = chart.locator("[data-result]:visible");
         const rows = await panel.locator("dl > div").evaluateAll((items) =>
           items.map((item) => ({
@@ -325,6 +365,75 @@ try {
           assert.equal(await panel.locator("strong").innerText(), ((1 - best / source) * 100).toFixed(1) + "% smaller");
         }
       }
+      assert.equal(await chart.evaluate((el) => el.getAnimations({ subtree: true }).length), 0);
+      assert.deepEqual(await chart.evaluate((el) =>
+        [el.previousElementSibling, el.nextElementSibling].map((p) => getComputedStyle(p).borderTopWidth)
+      ), ["0px", "0px"]);
+
+      // The real images can have identical rankings. Simulate a change in
+      // the browser and sample the motion without depending on wall-clock timing.
+      await p.emulateMedia({ reducedMotion: "no-preference" });
+      const frames = await chart.evaluate(async (el) => {
+        const buttons = Array.from(el.querySelectorAll(".popup button"));
+        const panels = el.querySelectorAll("[data-result]");
+        const current = buttons.findIndex((button) => button.matches("[aria-pressed=true]"));
+        const target = panels[0].querySelector(".original");
+        const list = target.parentElement;
+        const sibling = target.nextElementSibling;
+        const bar = target.querySelector(".track span");
+        const width = bar.style.width;
+        const measure = () => {
+          const panel = el.querySelector("[data-result]:not([hidden])");
+          const rect = panel.querySelector(".original .track span").getBoundingClientRect();
+          return [
+            rect.top - el.getBoundingClientRect().top, rect.width,
+            Number(panel.querySelector(".original data").textContent.replaceAll(",", "")),
+            Number(panel.querySelector("strong data")?.textContent ?? 0),
+          ];
+        };
+        const change = (index) => {
+          el.querySelector(".trigger").click();
+          buttons[index].click();
+        };
+        const before = measure();
+        if (panels[current].querySelector("dl").firstElementChild.matches(".original")) {
+          list.append(target);
+        } else {
+          list.prepend(target);
+        }
+        bar.style.width = "0%";
+        change(0);
+        const animations = el.getAnimations({ subtree: true });
+        for (const animation of animations) {
+          animation.pause();
+          animation.currentTime = animation.effect.getTiming().duration / 2;
+        }
+        await new Promise(requestAnimationFrame);
+        const midway = measure();
+        const progress = animations[0].effect.getComputedTiming().progress;
+        const goal = [Number(target.querySelector("data").value), Number(panels[0].querySelector("strong data")?.value ?? 0)];
+        change(current);
+        const interrupted = measure();
+        el.getAnimations({ subtree: true }).forEach((animation) => animation.finish());
+        await new Promise(requestAnimationFrame);
+        list.insertBefore(target, sibling);
+        bar.style.width = width;
+        return { before, midway, interrupted, after: measure(), progress, goal };
+      });
+      assert.notEqual(frames.midway[0], frames.before[0]);
+      assert.ok(frames.midway[1] > 0 && frames.midway[1] < frames.before[1]);
+      for (const axis of [0, 1]) {
+        assert.ok(Math.abs(frames.interrupted[axis] - frames.midway[axis]) < 1);
+        assert.ok(Math.abs(frames.after[axis] - frames.before[axis]) < 1);
+      }
+      for (const axis of [2, 3]) {
+        const start = frames.before[axis];
+        const expected = start + (frames.goal[axis - 2] - start) * frames.progress;
+        assert.ok(Math.abs(frames.midway[axis] - expected) <= (axis === 2 ? 0.51 : 0.051));
+        assert.equal(frames.interrupted[axis], frames.midway[axis]);
+        assert.equal(frames.after[axis], start);
+      }
+      await p.emulateMedia({ reducedMotion: "reduce" });
       assert.equal(await p.locator(".syntax-lang").first().innerText(), "TypeScript");
     }
     const example = p.locator(".example");

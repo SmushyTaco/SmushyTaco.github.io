@@ -22,15 +22,17 @@ deno task build
 deno task preview
 ```
 
-## Screenshot optimization
+## Portfolio image optimization
 
-Production builds use [RasterRank](https://github.com/SmushyTaco/RasterRank) through `@rasterrank/core/astro`. The `exhaustive` preset compares lossless WebP, AVIF, JPEG XL and PNG encodings by file size. The `compatible` output orders verified alternatives from smallest to largest in a `<picture>` and keeps a PNG fallback for each APK Shelf screenshot. The zoom viewer reuses the browser's selected image. SVG artwork, social preview PNGs and icons stay separate.
+Production builds use [RasterRank](https://github.com/SmushyTaco/RasterRank) through `@rasterrank/core/astro`. The `exhaustive` preset compares lossless WebP, AVIF, JPEG XL and PNG encodings by file size. The `compatible` output orders verified alternatives from smallest to largest in a `<picture>` and keeps a PNG fallback for each PNG input. The zoom viewer reuses the browser's selected image. SVG artwork, social preview PNGs and icons stay separate.
 
-The RasterRank project page measures the screenshots referenced by the APK Shelf page during static rendering. It uses the public `rank()` API and the same settings as the Astro integration in `src/rasterrank.ts`. The build log reports cache hits. The chart compares file sizes by format, and the overall savings use the smallest verified file per screenshot. The page ships with the results already rendered.
+The RasterRank project page includes every local PNG that RasterRank rewrites anywhere on the site. The integration in `src/portfolio-images.ts` compares the generated HTML before and after optimization. Replacing a PNG or adding a `<picture>` counts once per original file path, even when several pages reference it. Unused files, skipped images and images that stay unchanged are excluded. Adding a PNG to an eligible `<img>` updates the dropdown and totals on the next build.
 
-Development uses the originals in `public/apk-shelf/`. The repository includes precomputed encodings in `rasterrank-cache/` so a fresh checkout can build quickly even if GitHub Actions has evicted its cache. Only `dist/` is deployed.
+The chart uses the public `rank()` API with the same cache and settings as the optimizer. The build log reports cache hits. Overall savings use the smallest verified file per image. Astro ships the rendered chart in the static HTML. During development, `deno task dev` displays the most recent build’s chart from `.astro/portfolio-images.html`. Run `deno task build` to generate or refresh it.
 
-After changing screenshots, codecs or compression settings, run `deno task build` locally. Include the resulting changes to `rasterrank-cache/*.bin` and `rasterrank-cache/rasterrank-usage.json` in the same commit. RasterRank uses the index to remove unused entries after a successful build. The `portfolio` project name keeps that history consistent across checkouts.
+The repository includes precomputed encodings in `rasterrank-cache/` so a fresh checkout can build quickly even if GitHub Actions has evicted its cache. Only `dist/` is deployed.
+
+After changing images, codecs or compression settings, run `deno task build` locally. Include the resulting changes to `rasterrank-cache/*.bin` and `rasterrank-cache/rasterrank-usage.json` in the same commit. RasterRank uses the index to remove unused entries after a successful build. The `portfolio` project name keeps that history consistent across checkouts.
 
 The Astro integration in `astro.config.mjs` checks the ignored `.rasterrank/` working cache first, then the repository cache. It verifies each candidate against the original pixels. Missing or invalid entries trigger a new search, which can take several minutes per image. With `CI=true`, the repository cache is read-only and GitHub Actions saves the working cache for future builds. To force a full local recompression, move both cache directories aside before building.
 

@@ -115,7 +115,7 @@ export const studies: Record<Project["repo"], Study> = {
         title: "Reusing verified encodings",
         blocks: [
           "I added a content-addressed cache so changing a page’s text does not repeat an exhaustive image search. The key includes the source hash, codec version, precision choices and compression settings. A file rename leaves the key intact.",
-          "This portfolio stores the verified encodings for each screenshot in Git. A fresh build can reuse those entries even when the GitHub Actions cache is empty. RasterRank verifies each cached image against the original before reuse.",
+          "This portfolio stores the verified encodings for each optimized image in Git. A fresh build can reuse those entries even when the GitHub Actions cache is empty. RasterRank verifies each cached image against the original before reuse.",
           {
             language: "typescript",
             caption: "Astro integration with a read-only seed in CI",

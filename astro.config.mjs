@@ -1,6 +1,5 @@
 import { defineConfig } from "astro/config";
-import rasterRank from "@rasterrank/core/astro";
-import { imageOptions } from "./src/rasterrank.ts";
+import { portfolioImages } from "./src/portfolio-images.ts";
 import react from "@astrojs/react";
 import tailwind from "@tailwindcss/vite";
 import sitemap from "@astrojs/sitemap";
@@ -14,7 +13,7 @@ export default defineConfig({
     sitemap({
       filter: (url) => !/\/404(?:\.html|\/)?$/.test(new URL(url).pathname),
     }),
-    rasterRank(imageOptions),
+    portfolioImages(),
   ],
   devToolbar: { enabled: false },
   vite: {

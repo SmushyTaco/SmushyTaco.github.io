@@ -1,148 +1,268 @@
 ---
-import { devDependencies } from "../../package.json";
-import { measureScreenshots } from "../encoding-results";
-import { imageOptions } from "../rasterrank";
-
-const { samples, total, libraryFallbacks } = await measureScreenshots();
-const results = [total, ...samples];
-const bytes = (size: number) => size.toLocaleString("en-US");
-const savings = (item: typeof total) => ((1 - item.best.size / item.source) * 100).toFixed(1);
-const order = libraryFallbacks.map(({format, size}) => `${format} (${bytes(size)} bytes)`).join(" → ");
+// Production fills the marker once RasterRank has finished rewriting every page.
+import { readFile } from "node:fs/promises";
+const preview = import.meta.env.DEV
+  ? await readFile(".astro/portfolio-images.html", "utf8").catch(() => null)
+  : null;
 ---
-<p>
-  I integrated RasterRank into this portfolio’s Astro build. The original APK Shelf
-  screenshots total {bytes(total.source)} bytes.
-  {total.best.size < total.source
-    ? ` Choosing the smallest verified file for each screenshot reduces that to ${bytes(total.best.size)} bytes, a ${savings(total)}% reduction.`
-    : " The original files are already the smallest verified choices."}
-</p>
-<figure class="encodings">
-  <figcaption>APK Shelf · Lossless file sizes in bytes</figcaption>
-  <label hidden>
-    Screenshot
-    <select>
-      {results.map(({name}) => <option>{name}</option>)}
-    </select>
-  </label>
-  <div aria-live="polite" aria-atomic="true">
-    {results.map((sample, i) => {
-      const sizes = sample.rows.toSorted((a, b) => a.size - b.size);
-      const max = Math.max(...sizes.map(({size}) => size));
-      const winner = sample.best.format;
-      return (
-        <div data-result hidden={i !== 0}>
-          <span class="sr-only">{sample.name}</span>
-          <dl>
-            {sizes.map(({format, size}) => (
-              <div class:list={{winner: format === winner, original: format === "Original"}}>
-                <dt>{format}</dt>
-                <dd>
-                  <span class="track" aria-hidden="true"><span style={{width: size / max * 100 + "%"}}></span></span>
-                  {bytes(size)}
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <p>{winner === "Original" ? "No verified encoding was smaller than the original." :
-            <><strong>{savings(sample)}% smaller</strong> {winner === "Best mix"
-              ? "by choosing the best format for each screenshot."
-              : `with ${winner} than the original PNG${i === 0 ? "s" : ""}.`}</>
-          }</p>
-        </div>
-      );
-    })}
-  </div>
-  <small>RasterRank {devDependencies["@rasterrank/core"]} · {imageOptions.effort} preset · Verified at build time</small>
-</figure>
-<p>
-  {libraryFallbacks.length > 1
-    ? <>For the library screenshot, the build lists these files in the <code>&lt;picture&gt;</code> element in order of preference. {order}. The browser loads the first format it supports. RasterRank leaves out any alternative that is at least as large as the PNG fallback.</>
-    : <>For the library screenshot, the PNG is already the smallest option. The build serves that file directly.</>}
-</p>
+{import.meta.env.DEV
+  ? preview === null
+    ? <p>Run <code>deno task build</code> to preview the portfolio’s image compression results.</p>
+    : <Fragment set:html={preview} />
+  : <template id="portfolio-images"></template>}
 
 <script>
-  for (const figure of document.querySelectorAll<HTMLElement>(".encodings")) {
-    const select = figure.querySelector("select")!;
-    const results = figure.querySelectorAll<HTMLElement>("[data-result]");
-    const update = () => results.forEach((item, index) => {
-      item.hidden = index !== select.selectedIndex;
+  const motion = matchMedia("(prefers-reduced-motion: no-preference)");
+  const timing = { duration: 440, easing: "cubic-bezier(.22,.8,.25,1)" };
+
+  function positions(panel: HTMLElement) {
+    const top = panel.getBoundingClientRect().top;
+    return new Map(Array.from(panel.querySelectorAll<HTMLElement>("[data-format]"), (row) => {
+      const bar = row.querySelector<HTMLElement>(".track span")!;
+      const bounds = bar.getBoundingClientRect();
+      return [row.dataset.format!, { row, bar, y: bounds.top - top, width: bounds.width }];
+    }));
+  }
+
+  const bytes = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+  const counts = (panel: HTMLElement) => panel.querySelectorAll<HTMLDataElement>("data[data-count]");
+
+  function animateCounts(panel: HTMLElement, previous: Map<string, number>) {
+    const counters = Array.from(counts(panel), (el) => {
+      const end = Number(el.value);
+      const start = previous.get(el.dataset.count!) ?? 0;
+      return (progress: number) => {
+        const value = start + (end - start) * progress;
+        el.textContent = el.dataset.count === "percent" ? value.toFixed(1) : bytes.format(value);
+      };
     });
-    select.addEventListener("change", update);
-    update();
-    figure.querySelector("label")!.hidden = false;
+    // Follow the bars' eased progress, even when paused. Proportional data can
+    // change every count without changing any relative bar widths.
+    const clock = panel.getAnimations({ subtree: true })[0] ?? panel.animate([{}, {}], timing);
+    let frame = 0;
+    function render(progress: number) {
+      for (const update of counters) update(progress);
+      if (progress < 1) {
+        frame = requestAnimationFrame(() => render(clock.effect!.getComputedTiming().progress ?? 1));
+      }
+    }
+    render(0);
+    return () => {
+      cancelAnimationFrame(frame);
+      render(1);
+    };
+  }
+
+  function setupPicker(figure: HTMLElement, select: (index: number) => void) {
+    const picker = figure.querySelector<HTMLElement>(".picker")!;
+    const trigger = picker.querySelector<HTMLButtonElement>(".trigger")!;
+    const name = trigger.querySelector("span")!;
+    const menu = picker.querySelector<HTMLElement>(".popup")!;
+    const options = Array.from(menu.querySelectorAll("button"));
+    let selected = 0;
+    function toggle(open: boolean) {
+      menu.hidden = !open;
+      trigger.setAttribute("aria-expanded", String(open));
+      if (!open) return;
+      const bounds = trigger.getBoundingClientRect();
+      const below = innerHeight - bounds.bottom;
+      menu.classList.toggle("above", below < menu.offsetHeight + 5 && bounds.top > below);
+      const active = options[selected]!;
+      menu.scrollTop = active.offsetTop - (menu.clientHeight - active.offsetHeight) / 2;
+      active.focus({ preventScroll: true });
+    }
+    trigger.addEventListener("click", () => toggle(!!menu.hidden));
+    options.forEach((option, i) => option.addEventListener("click", () => {
+      options[selected]!.setAttribute("aria-pressed", "false");
+      selected = i;
+      option.setAttribute("aria-pressed", "true");
+      name.textContent = option.textContent!.trim();
+      toggle(false);
+      trigger.focus({ preventScroll: true });
+      select(i);
+    }));
+    picker.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !menu.hidden) {
+        toggle(false);
+        trigger.focus();
+        return;
+      }
+      const index = options.findIndex((item) => item === document.activeElement);
+      let next: number;
+      switch (event.key) {
+        case "ArrowDown": next = index < 0 ? selected : (index + 1) % options.length; break;
+        case "ArrowUp": next = index < 0 ? selected : (index + options.length - 1) % options.length; break;
+        case "Home": next = 0; break;
+        case "End": next = options.length - 1; break;
+        default: return;
+      }
+      event.preventDefault();
+      if (menu.hidden) toggle(true);
+      options[next]!.focus();
+    });
+    function dismiss(event: Event) {
+      if (!menu.hidden && !picker.contains(event.target as Node)) toggle(false);
+    }
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("click", dismiss);
+    figure.querySelector<HTMLElement>(".controls")!.hidden = false;
+  }
+
+  for (const figure of document.querySelectorAll<HTMLElement>(".encodings")) {
+    const results = figure.querySelectorAll<HTMLElement>("[data-result]");
+    const status = figure.querySelector<HTMLElement>('[role="status"]')!;
+    let current = results[0]!;
+    let finishCounts: (() => void) | undefined;
+    function stop() {
+      finishCounts?.();
+      finishCounts = undefined;
+      current.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+    }
+    motion.addEventListener("change", stop);
+    setupPicker(figure, (index) => {
+      const next = results[index];
+      if (!next || next === current) return;
+
+      // Capture the visible frame before cancelling an interrupted transition.
+      const before = motion.matches ? positions(current) : null;
+      const previous = new Map(Array.from(counts(current), (el) =>
+        [el.dataset.count!, Number(el.textContent!.replaceAll(",", ""))]
+      ));
+      stop();
+      current.hidden = true;
+      current = next;
+      current.hidden = false;
+      // Announce only the final result, never every frame of the counters.
+      status.textContent = current.querySelector(".sr-only")!.textContent + ". " +
+        current.querySelector("p")!.textContent;
+      if (!before) return;
+
+      for (const [format, { row, bar, y, width }] of positions(current)) {
+        const from = before.get(format);
+        if (!from) {
+          row.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+        } else if (from.y !== y) {
+          row.animate([
+            { transform: `translateY(${from.y - y}px)` },
+            { transform: "none" },
+          ], timing);
+        }
+        if (from?.width !== width) {
+          bar.animate([{ width: `${from?.width ?? 0}px` }, { width: bar.style.width }], timing);
+        }
+      }
+      finishCounts = animateCounts(current, previous);
+    });
   }
 </script>
 
-<style>
-  .encodings {
+<style is:global>
+  .story figure.encodings {
+    overflow: visible;
     font-variant-numeric: tabular-nums;
     font-size: 15px;
     --inset: clamp(14px, 3vw, 24px);
-  }
-  label:not([hidden]) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin: 18px var(--inset) 0;
-    color: var(--muted);
-    font-weight: 550;
-  }
-  select {
-    background: var(--panel);
-    color: var(--ink);
-    border: 1px solid var(--muted);
-    border-radius: 8px;
-    font-size: 14px;
-    padding: 7px 12px;
-    cursor: pointer;
-    max-width: 100%;
-  }
-  dl {
-    padding: 12px var(--inset);
-  }
-  dl div, dd {
-    align-items: center;
-    gap: 12px;
-  }
-  dl div {
-    display: flex;
-    padding: 7px 0;
-  }
-  dt { width: 4.5em; }
-  dd {
-    display: grid;
-    grid-template-columns: 1fr 4.75em;
-    text-align: right;
-    flex: 1;
-  }
-  .track {
-    height: 9px;
-    border-radius: 4px;
-    background: var(--line);
-  }
-  .track span {
-    display: block;
-    height: 100%;
-    background: var(--muted);
-    border-radius: inherit;
-  }
-  .original .track span {
-    background: repeating-linear-gradient(-45deg, var(--muted) 0 2px, transparent 2px 4px);
-  }
-  .winner, strong {
-    color: var(--accent);
-    font-weight: 650;
-  }
-  .winner .track span { background: var(--accent); }
-  p {
-    padding: 15px var(--inset) 0;
-    border-top: 1px solid var(--line);
-  }
-  small {
-    display: block;
-    color: var(--muted);
-    padding: 5px var(--inset) 17px;
+    figcaption { border-radius: 13px 13px 0 0; }
+    .controls:not([hidden]) {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      white-space: nowrap;
+      gap: 6px;
+      margin: 18px var(--inset) 0;
+      color: var(--muted);
+      font-weight: 550;
+    }
+    .picker {
+      position: relative;
+      width: 16rem;
+      min-width: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      max-width: 100%;
+      font-size: 14px;
+      color: var(--ink);
+    }
+    .trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      padding: 5px 10px;
+      border: 1px solid var(--muted);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+    .picker svg { flex-shrink: 0; }
+    .trigger:is(:hover, [aria-expanded=true]) { border-color: var(--accent); }
+    .picker .popup {
+      z-index: 2;
+      top: calc(100% + 5px);
+      right: 0;
+      width: max-content;
+      min-width: 100%;
+      max-width: min(24rem, 80vw);
+      max-height: min(18rem, calc(50dvh - 1.75rem));
+      overflow-y: auto;
+      text-align: left;
+    }
+    .picker .popup.above {
+      top: auto;
+      bottom: calc(100% + 5px);
+    }
+    .popup button {
+      padding: 6px 10px;
+      text-align: left;
+      outline-offset: -2px;
+    }
+    .popup [aria-pressed=true] { color: var(--accent); }
+    dl {
+      padding: 12px var(--inset);
+    }
+    dl div, dd {
+      align-items: center;
+      gap: 12px;
+    }
+    dl div {
+      display: flex;
+      padding: 7px 0;
+    }
+    dt { width: 4.5em; }
+    dd {
+      display: grid;
+      grid-template-columns: 1fr 4.75em;
+      text-align: right;
+      flex: 1;
+    }
+    .track {
+      height: 9px;
+      border-radius: 4px;
+      background: var(--line);
+    }
+    .track span {
+      display: block;
+      height: 100%;
+      background: var(--muted);
+      border-radius: inherit;
+    }
+    .original .track span {
+      background: repeating-linear-gradient(-45deg, var(--muted) 0 2px, transparent 2px 4px);
+    }
+    .winner, strong {
+      color: var(--accent);
+      font-weight: 650;
+    }
+    .winner .track span { background: var(--accent); }
+    [data-result] > p {
+      padding: 15px var(--inset) 0;
+      border-top: 1px solid var(--line);
+    }
+    small {
+      display: block;
+      color: var(--muted);
+      padding: 5px var(--inset) 17px;
+    }
   }
 </style>
