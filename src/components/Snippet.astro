@@ -13,15 +13,11 @@ const label = {
   properties: "Properties",
   text: "Output",
 }[language];
-// Darken low-contrast Latte tokens against #eff1f5, retaining their hues.
-const contrast: Record<string, string> = {
-  "#DF8E1D": "#885106",
-  "#FE640B": "#A83606",
-  "#40A02B": "#286D1A",
-  "#1E66F5": "#1853CD",
-  "#179299": "#0A686F",
-  "#7C7F93": "#595F74",
-  "#8839EF": "#7430CD",
+// Use Shiki's dark token to identify the role in both palettes.
+const tokens: Record<string, string> = {
+  "#89B4FA": "syntaxBlue", "#A6E3A1": "syntaxGreen", "#94E2D5": "syntaxCyan",
+  "#CBA6F7": "syntaxPurple", "#F9E2AF": "syntaxYellow", "#FAB387": "syntaxOrange",
+  "#CDD6F4": "ink", "#9399B2": "muted",
 };
 const numbered = language !== "text" && code.split("\n").length >= 8;
 ---
@@ -44,7 +40,10 @@ const numbered = language !== "text" && code.split("\n").length >= 8;
       transformers={[{span(node) {
         const style = node.properties.style;
         if (typeof style === "string") {
-          node.properties.style = style.replace(/#[0-9a-f]{6}/gi, (hex) => contrast[hex.toUpperCase()] ?? hex);
+          node.properties.style = style.replace(/light-dark\(#[0-9a-f]{6},\s*(#[0-9a-f]{6})\)/gi, (pair, dark: string) => {
+              const key = tokens[dark.toUpperCase()];
+              return key ? `var(--${key})` : pair;
+            });
         }
       }}]}/>
   }

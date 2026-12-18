@@ -1,0 +1,57 @@
+const root = document.documentElement;
+const panel = document.querySelector<HTMLElement>("#themes")!;
+const modes = panel.querySelectorAll<HTMLInputElement>("[name=appearance]");
+const system = matchMedia("(prefers-color-scheme: light)");
+
+function syncMode() {
+  const mode = root.dataset.theme;
+  const light = mode === "light" || (mode === "system" && system.matches);
+  for (const radio of modes) radio.checked = radio.value === mode;
+  const colors = document.getElementById("custom-palette")!.textContent?.match(
+    /--bg:color-mix\(in srgb,(#\w{6}) var\(--daylight\),(#\w{6})\)/,
+  );
+  const bg = light ? colors?.[1] ?? "#f9f9ff" : colors?.[2] ?? "#0c0c17";
+  for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+    meta.content = bg;
+  }
+}
+
+function setMode(mode: string) {
+  root.dataset.theme = mode;
+  syncMode();
+  try {
+    if (mode === "system") localStorage.removeItem("theme");
+    else localStorage.setItem("theme", mode);
+  } catch { /* Preferences still work for this page. */ }
+}
+
+// Keep link and button hover transitions from lagging behind the page colors.
+for (const event of ["transitionrun", "transitionend", "transitioncancel"] as const) {
+  root.addEventListener(event, (e) => {
+    if (e.target === root && e.propertyName === "--daylight") {
+      root.toggleAttribute("data-mode-transition", event === "transitionrun");
+    }
+  });
+}
+
+syncMode();
+system.addEventListener("change", syncMode);
+for (const mode of modes) mode.addEventListener("change", () => setMode(mode.value));
+
+// Only an older saved palette needs the color math before Settings opens.
+let editor: Promise<void> | undefined;
+function loadEditor() {
+  editor ??= import("./editor").then(({ setup }) => {
+    setup(panel, syncMode, () => setMode("system"));
+    panel.querySelector<HTMLFieldSetElement>(".color-controls")!.disabled = false;
+    panel.querySelector<HTMLButtonElement>("#reset-colors")!.disabled = false;
+    panel.querySelector<HTMLElement>("#color-loading")!.hidden = true;
+  }).catch(() => {
+    editor = undefined;
+    panel.querySelector("#color-loading")!.textContent = "Couldn’t load colors. Reopen settings to retry.";
+  });
+}
+if (root.dataset.previousAccent) loadEditor();
+panel.addEventListener("beforetoggle", (event) => {
+  if ((event as ToggleEvent).newState === "open") loadEditor();
+});

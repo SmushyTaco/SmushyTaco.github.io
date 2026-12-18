@@ -1,75 +1,32 @@
 @import "tailwindcss";
 @custom-variant light (&:where([data-theme="light"] *));
+/* Animate one shared weight so a mode switch can overlap an accent change. */
+@property --daylight {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root { transition: --daylight .36s cubic-bezier(.3333,0,.6667,1); }
+  .logo { transition: filter .36s ease; }
+}
 @layer base {
   :root {
+    --daylight: 0%;
     color-scheme: dark;
     --mono: "JetBrains Mono Variable", Consolas, "Liberation Mono", monospace;
-    --bg: #0c0c17;
-    --panel: #141421;
-    --ink: #f7f6ff;
-    --muted: #b6b6ce;
-    --line: #ffffff1e;
-    --accent: #b59cff;
-    --cta: #c2aaff;
-    --btn: #19122c;
-    --sky1: #101023;
-    --sky2: #554680;
-    --sky3: #ec92a8;
-    --ridge1: #ae678c;
-    --ridge2: #694578;
-    --ridge3: #423065;
-    --water: #dc8698;
-    --pine: #2a214a;
-    --front: var(--bg);
-    --forest: #1a1632;
-    --art: #11121e;
+    --line: color-mix(in srgb,#22295422 var(--daylight),#ffffff1e);
+    --green: color-mix(in srgb,#138954 var(--daylight),#6ee7ae);
   }
-
   :root[data-theme=light] {
     color-scheme: light;
-    --bg: #f9f9ff;
-    --panel: #fff;
-    --ink: #16162f;
-    --muted: #4d5069;
-    --line: #22295422;
-    --accent: #6242bf;
-    --cta: #583ab6;
-    --btn: white;
-    --sky1: #eef1ff;
-    --sky2: #bcb9f2;
-    --sky3: #ffe1ce;
-    --ridge1: #ce9db9;
-    --ridge2: #9d86be;
-    --ridge3: #7a75ad;
-    --water: #f4c1b0;
-    --pine: #585b94;
-    --front: #312f5a;
-    --forest: #444775;
-    --green: #138954;
+    --daylight: 100%;
     --logo: brightness(.57) saturate(1.9);
   }
   @media (prefers-color-scheme:light) {
     :root:not([data-theme=dark]) {
       color-scheme: light;
-      --bg: #f9f9ff;
-      --panel: #fff;
-      --ink: #16162f;
-      --muted: #4d5069;
-      --line: #22295422;
-      --accent: #6242bf;
-      --cta: #583ab6;
-      --btn: white;
-      --sky1: #eef1ff;
-      --sky2: #bcb9f2;
-      --sky3: #ffe1ce;
-      --ridge1: #ce9db9;
-      --ridge2: #9d86be;
-      --ridge3: #7a75ad;
-      --water: #f4c1b0;
-      --pine: #585b94;
-      --front: #312f5a;
-      --forest: #444775;
-      --green: #138954;
+      --daylight: 100%;
       --logo: brightness(.57) saturate(1.9);
     }
   }
@@ -136,13 +93,13 @@
 .skip:focus {
   top: 1em;
 }
-#theme [data-mode] {
-  display: none;
+/* The palette already supplies each frame. Don't restart hover fades on every tick. */
+:root:is([data-accent-transition],[data-mode-transition]) :is(a,button) {
+  transition-property: transform;
 }
-:root[data-theme=system] #theme [data-mode=system],
-:root[data-theme=light] #theme [data-mode=light],
-:root[data-theme=dark] #theme [data-mode=dark] {
-  display: block;
+.topnav:has(#themes:popover-open) #theme {
+  color: var(--accent);
+  transform: rotate(30deg);
 }
 .hero {
   position: relative;
@@ -166,13 +123,17 @@ header {
 }
 .logo {
   width: 46px;
+  display: block;
+  aspect-ratio: 50 / 34;
+  background: var(--mark);
+  mask: url("/mark.svg") center / contain no-repeat;
   filter: var(--logo,none);
 }
 .topnav {
   gap: 23px;
 }
 @media (scripting: none) {
-  #search-open { display: none; }
+  #search-open, #theme { display: none; }
 }
 nav {
   display: flex;
@@ -226,7 +187,7 @@ nav a:hover {
   background: var(--panel);
   padding: 6px;
   border-radius: 12px;
-  box-shadow: 0 12px 45px #08042233;
+  box-shadow: 0 12px 45px color-mix(in srgb,var(--shadow) 20%,transparent);
   border: 1px solid var(--line);
   width: 158px;
 }
@@ -267,7 +228,7 @@ nav a:hover {
 .availability span {
   width: 8px;
   height: 8px;
-  background: var(--green,#6ee7ae);
+  background: var(--green);
   border-radius: 50%;
   box-shadow: 0 0 0 5px #39ce8a18;
   margin-left: 4px;
@@ -362,10 +323,10 @@ h1 span,
   display: block;
   overflow: hidden;
   background: radial-gradient(ellipse at 50%
-    60%,hsl(var(--tint)/.24),hsl(var(--tint)/.04)
-    79%),radial-gradient(hsl(var(--tint)/.16) .7px,transparent .9px) center/14px
+    60%,color-mix(in srgb,var(--illustration) 24%,transparent),color-mix(in srgb,var(--illustration) 4%,transparent)
+    79%),radial-gradient(color-mix(in srgb,var(--illustration) 16%,transparent) .7px,transparent .9px) center/14px
     14px,var(--art);
-  color: hsl(var(--tint));
+  color: var(--illustration);
   border-bottom: 1px solid var(--line);
 }
 .emblem {
@@ -377,7 +338,7 @@ h1 span,
   transform: scale(1.09);
 }
 .project:hover {
-  border-color: hsl(var(--tint)/.55);
+  border-color: color-mix(in srgb,var(--illustration) 55%,transparent);
 }
 .cardbody {
   padding: 22px 23px 24px;
@@ -540,7 +501,7 @@ footer {
     padding: 8px;
     border: 1px solid var(--line);
     min-width: 175px;
-    box-shadow: 0 12px 40px #08042233;
+    box-shadow: 0 12px 40px color-mix(in srgb,var(--shadow) 20%,transparent);
   }
   nav a {
     padding: 10px;
@@ -673,15 +634,16 @@ footer {
   overflow-wrap: anywhere;
 }
 @media (prefers-reduced-motion:no-preference) {
+  /* Fade the stars' fill without compositing the entire SVG group. */
   .stars-1 {
-    animation: shine 2s alternate 2;
+    animation: shine 2s steps(16) alternate 2;
   }
   .stars-2 {
-    animation: shine 1.8s .3s alternate 2;
+    animation: shine 1.8s .3s steps(16) alternate 2;
   }
   @keyframes shine {
     to {
-      opacity: .15;
+      fill-opacity: .15;
     }
   }
 }
@@ -729,7 +691,7 @@ footer {
 }
 .case {
   background: radial-gradient(ellipse 60% 480px at 72%
-    6%,hsl(var(--tint)/.095),transparent);
+    6%,color-mix(in srgb,var(--illustration) 9.5%,transparent),transparent);
 }
 .case header {
   border-bottom: 1px solid var(--line);
@@ -762,7 +724,7 @@ footer {
   border-bottom: 1px solid var(--line);
 }
 .case-head .art {
-  border: 1px solid hsl(var(--tint)/.3);
+  border: 1px solid color-mix(in srgb,var(--illustration) 30%,transparent);
   border-radius: 22px;
 }
 .case-head .emblem {
@@ -1469,23 +1431,27 @@ body:has(dialog[open]) {
 }
 .story .snippet {
   container-type: inline-size;
-  color: light-dark(#4c4f69,#cdd6f4);
-  background: light-dark(#eff1f5,#1e1e2e);
-  border-color: light-dark(#d5d8e3,#38384f);
+  color: var(--codeText);
+  background: var(--code);
+  border-color: var(--codeBorder);
+}
+.story .snippet pre {
+  background: var(--code) !important;
+  color: var(--codeText) !important;
 }
 .story .snippet figcaption {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 9px 12px 9px 17px;
-  background: light-dark(#e6e9ef,#181825);
-  border-color: light-dark(#d5d8e3,#33334a);
+  background: var(--codeHeader);
+  border-color: var(--codeDivider);
 }
 .syntax-lang {
   font: 650 12px/1.55 var(--mono);
   padding: 3px 8px;
-  background: light-dark(#ded9f5,#332c49);
-  color: light-dark(#6232ac,#cba6f7);
+  background: var(--codeBadge);
+  color: var(--codeLabel);
   border-radius: 6px;
 }
 .syntax-caption {
@@ -1511,10 +1477,10 @@ body:has(dialog[open]) {
 }
 .copy-code:hover,
 .copy-code:focus-visible {
-  background: light-dark(#d8dce7,#303045);
+  background: var(--codeHover);
 }
 .copy-code.copied {
-  color: light-dark(#17663d,#a6e3a1);
+  color: color-mix(in srgb,#17663d var(--daylight),#a6e3a1);
 }
 .copy-code.copied .copy-icon,
 .copy-code:not(.copied) .copied-icon {
@@ -1564,7 +1530,7 @@ body:has(dialog[open]) {
   inset-block: 1em;
   left: var(--gutter);
   width: 1px;
-  background: light-dark(#d2d5e0,#39394e);
+  background: var(--gutter);
   pointer-events: none;
 }
 .snippet.numbered .line::before {
@@ -1575,7 +1541,7 @@ body:has(dialog[open]) {
   left: 0;
   width: var(--gutter);
   padding-right: 1.2ch;
-  color: light-dark(#6c7086,#9399b2);
+  color: var(--lineNumber);
   font-size: inherit;
   font-weight: 400;
   font-variant-numeric: tabular-nums;
@@ -1641,8 +1607,7 @@ summary:focus-visible,
   top: 12px;
   border-radius: 8px;
 }
-.topnav nav,
-#themes {
+.topnav nav {
   z-index: 5;
 }
 header {
@@ -1724,10 +1689,6 @@ h3 {
     max-height: calc(100dvh - 85px);
     overflow: auto;
   }
-  #themes {
-    max-height: calc(100dvh - 85px);
-    overflow: auto;
-  }
 }
 @media (max-width:410px) {
   header.wrap {
@@ -1775,6 +1736,7 @@ h3 {
     outline: 2px solid Highlight;
     outline-offset: -4px;
   }
+  .logo { forced-color-adjust: none; background: LinkText; filter: none; }
   .horizon,
   .art {
     display: none;

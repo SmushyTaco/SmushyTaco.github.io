@@ -1,0 +1,284 @@
+---
+import { Check, Monitor, Moon, RotateCcw, Sun, X } from "lucide-react";
+import { contrast, defaultColor } from "../theme/palette";
+const modes = [
+  { name: "System", Icon: Monitor },
+  { name: "Light", Icon: Sun },
+  { name: "Dark", Icon: Moon },
+];
+const presets = [
+  ["Lavender", defaultColor], ["Blue", "#5085FF"], ["Cyan", "#16BED4"],
+  ["Mint", "#32C98A"], ["Amber", "#FFB538"], ["Coral", "#FF7057"],
+  ["Rose", "#F25594"], ["Graphite", "#929292"],
+] as const;
+const channels = ["Red", "Green", "Blue"];
+---
+<div id="themes" role="group" aria-label="Settings" popover="auto">
+  <div class="settings-head">
+    <span>Settings</span>
+    <button class="icon" type="button" popovertarget="themes" popovertargetaction="hide"
+      aria-label="Close settings"><X size={19} aria-hidden="true"/></button>
+  </div>
+  <fieldset>
+    <legend>Appearance</legend>
+    <div class="modes">
+      {modes.map(({name, Icon}) =>
+        <label>
+          <input type="radio" name="appearance" value={name.toLowerCase()}
+            data-choice={name.toLowerCase()} checked={name === "System"}/>
+          <Icon size={16} aria-hidden="true"/>{name}
+        </label>
+      )}
+    </div>
+  </fieldset>
+  <div id="color-loading" role="status">Loading colors…</div>
+  <fieldset class="color-controls" disabled aria-label="Custom accent">
+    <div class="color-head">
+      <label for="accent-hex">Accent color</label>
+      <div class="hex-field">
+        <span aria-hidden="true"></span>
+        <input id="accent-hex" value={defaultColor} type="text" spellcheck="false"
+          autocomplete="off" maxlength="7" aria-label="Hex color" aria-describedby="color-error"/>
+      </div>
+    </div>
+    <span id="color-error" role="status"></span>
+    <div class="swatches" role="group" aria-label="Color presets">
+      {presets.map(([name, hex]) =>
+        <button type="button" aria-label={name} title={name} aria-pressed={hex === defaultColor}
+          data-color={hex} style={{background: hex, color: contrast(hex, "#FFFFFF") > 4.5 ? "white" : "black"}}>
+          <Check size={16} strokeWidth={2.7} aria-hidden="true"/>
+        </button>
+      )}
+    </div>
+    <div class="channels">
+      {channels.map((name, i) =>
+        <div class="channel">
+          <label for={"channel-" + i} aria-hidden="true">{name[0]}</label>
+          <input type="range" id={"channel-" + i} min="0" max="255" step="1" aria-label={name}/>
+          <input type="number" min="0" max="255" step="1" inputmode="numeric" aria-label={name + " value"}/>
+        </div>
+      )}
+    </div>
+  </fieldset>
+  <div class="settings-foot">
+    <button type="button" id="reset-colors" disabled><RotateCcw size={15} aria-hidden="true"/>Restore defaults</button>
+    <button type="button" class="done" popovertarget="themes" popovertargetaction="hide">Done</button>
+  </div>
+</div>
+
+<script>
+  import "../theme/preferences";
+</script>
+
+<style>
+  #themes {
+    --pad: 21px;
+    --sample: #b59cff;
+    position: fixed;
+    inset: 81px max(8vw, (100vw - 1160px) / 2) auto auto;
+    margin: 0;
+    width: min(358px, 94vw);
+    max-height: calc(100dvh - 96px);
+    overflow-y: auto;
+    padding: 0 var(--pad);
+    border-radius: 18px;
+    background: var(--panel);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    box-shadow: 0 16px 60px color-mix(in srgb,var(--shadow) 24%,transparent);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #themes:popover-open { animation: settings-in .16s ease-out; }
+    @keyframes settings-in {
+      from { opacity: 0; transform: translateY(-6px); }
+    }
+  }
+  .settings-head, .color-head, .settings-foot, .swatches, .channel,
+  .modes label, .hex-field, #reset-colors {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+  }
+  .settings-head {
+    font: 740 19px/1.4 "Manrope Variable","Inter Variable",sans-serif;
+    letter-spacing: -.025em;
+    padding: 15px 0;
+  }
+  .settings-head button {
+    height: 32px;
+    border-radius: 8px;
+    margin-right: -6px;
+    color: var(--muted);
+  }
+  .settings-head button:hover { background: var(--line); }
+  fieldset { min-width: 0; }
+  legend { margin-bottom: 8px; }
+  .modes {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr 1fr;
+    padding: 4px;
+    border-radius: 12px;
+    background: color-mix(in srgb,var(--ink) 6%,var(--panel));
+    gap: 2px;
+  }
+  .modes label {
+    position: relative;
+    justify-content: center;
+    border-radius: 9px;
+    min-height: 36px;
+    font-size: 13px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .modes input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .modes label:has(:checked) {
+    color: var(--accent);
+    background: var(--panel);
+    box-shadow: 0 1px 4px #0002;
+  }
+  .modes label:has(:focus-visible), .hex-field:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  #color-loading:not([hidden]) {
+    position: absolute;
+    inset-inline: var(--pad);
+    margin-top: 8em;
+    color: var(--muted);
+    text-align: center;
+  }
+  .color-controls:disabled { visibility: hidden; }
+  #reset-colors:disabled { opacity: .6; cursor: wait; }
+  .color-head {
+    border-top: 1px solid var(--line);
+    margin: 20px 0 0;
+    padding-top: 17px;
+  }
+  .hex-field, input[type=number] {
+    border: 1px solid color-mix(in srgb,var(--muted) 68%,var(--panel));
+    background: var(--bg);
+    border-radius: 8px;
+    height: 34px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 550;
+  }
+  .hex-field { padding: 0 9px; }
+  .hex-field span {
+    width: 15px;
+    height: 15px;
+    background: var(--sample);
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  #accent-hex {
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    width: 5.2em;
+    outline: none;
+  }
+  #color-error:not(:empty) {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .swatches { padding: 16px 1px 18px; }
+  .swatches button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px #0002;
+  }
+  .swatches button[aria-pressed=true] {
+    box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--accent);
+  }
+  .swatches button:focus-visible { outline-offset: 5px; }
+  .swatches button[aria-pressed=false] :global(svg) { opacity: 0; transform: scale(.6); }
+  @media (prefers-reduced-motion: no-preference) {
+    .swatches button :global(svg) { transition: opacity .14s, transform .18s ease-out; }
+  }
+  .channels { display: grid; gap: 10px; }
+  .channel { gap: 13px; color: var(--muted); }
+  .channel label { width: 12px; }
+  input[type=number] {
+    width: 48px;
+    appearance: textfield;
+    text-align: center;
+  }
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button { appearance: none; }
+  input[type=range] {
+    appearance: none;
+    height: 32px;
+    min-width: 0;
+    flex: 1;
+    background: linear-gradient(90deg,var(--from),var(--to)) center / 100% 9px no-repeat;
+    cursor: pointer;
+    border-radius: 7px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    appearance: none;
+    height: 18px;
+    width: 18px;
+    border: 3px solid white;
+    border-radius: 50%;
+    background: var(--sample);
+    box-shadow: 0 0 0 1px #0009,0 1px 4px #0005;
+  }
+  input[type=range]::-moz-range-thumb {
+    height: 12px;
+    width: 12px;
+    border: 3px solid white;
+    border-radius: 50%;
+    background: var(--sample);
+    box-shadow: 0 0 0 1px #0009,0 1px 4px #0005;
+  }
+  .settings-foot {
+    border-top: 1px solid var(--line);
+    margin-top: 20px;
+    padding: 15px 0;
+  }
+  #reset-colors { min-height: 36px; color: var(--muted); font-size: 13px; }
+  #reset-colors:hover { color: var(--accent); }
+  .done {
+    background: var(--cta);
+    color: var(--btn);
+    border-radius: 9px;
+    padding: 8px 18px;
+  }
+  @media (max-width:740px) {
+    #themes {
+      inset: 65px 4vw auto auto;
+      max-height: calc(100dvh - 78px);
+      width: min(358px,92vw);
+      --pad: clamp(14px,4.8vw,21px);
+    }
+    .modes label { gap: 4px; }
+  }
+  @media (max-width:350px) {
+    .modes label :global(svg) { display: none; }
+    .swatches button { width: 24px; }
+  }
+  @media (forced-colors: active) {
+    .swatches button, .done { border: 1px solid ButtonText; }
+    .swatches button { forced-color-adjust: none; }
+    input[type=range] { appearance: auto; }
+    .modes label:has(:checked), .swatches button[aria-pressed=true] { outline: 2px solid Highlight; }
+  }
+</style>

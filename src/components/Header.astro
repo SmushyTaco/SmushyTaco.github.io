@@ -1,18 +1,14 @@
 ---
-import { Check, Download, Menu, Monitor, Moon, Search, Sun, X } from "lucide-react";
+import { Download, Menu, Search, Settings, X } from "lucide-react";
+import Preferences from "./Preferences.astro";
 import { asset, homeHref } from "../links";
 const links = ["Projects", "About", "Contact"];
-const themes = [
-  { name: "System", Icon: Monitor },
-  { name: "Light", Icon: Sun },
-  { name: "Dark", Icon: Moon },
-];
 const home = Astro.props.inside ? homeHref : "";
 const cv = asset("Nikan-Radan-Resume.pdf");
 ---
 <header class="wrap flex items-center justify-between">
   <a href={home+"#home"}
-    aria-label="Nikan Radan home"><img class="logo" src={asset("mark.svg")} alt="NR" width="50" height="34"/></a>
+    aria-label="Nikan Radan home"><span class="logo" aria-hidden="true"></span></a>
   <div class="flex items-center topnav">
     <nav id="nav"
       aria-label="Main">{links.map(l=><a href={home+'#'+l.toLowerCase()}>{l}</a>)}</nav>
@@ -21,21 +17,11 @@ const cv = asset("Nikan-Radan-Resume.pdf");
       title="Search portfolio (Ctrl + K or ⌘ K)">
       <Search aria-hidden="true" />
     </button>
-    <div class="relative">
-      <button id="theme" class="icon" aria-label="Choose theme"
-        aria-controls="themes"
-        aria-expanded="false">
-        {themes.map(({name, Icon}) => <Icon data-mode={name.toLowerCase()} aria-hidden="true" />)}
-      </button>
-      <div class="popup" id="themes" hidden role="group"
-        aria-label="Color theme">
-        {themes.map(({name, Icon}) => (
-          <button data-choice={name.toLowerCase()}>
-            <Icon size={17} aria-hidden="true" />{name}<Check className="tick" size={16} aria-hidden="true" />
-          </button>
-        ))}
-      </div>
-    </div>
+    <button id="theme" class="icon" type="button" popovertarget="themes"
+      title="Settings" aria-label="Settings" aria-controls="themes">
+      <Settings aria-hidden="true" />
+    </button>
+    <Preferences />
     <a class="resume" href={cv} download><Download size={16}/>Résumé</a>
     <button class="icon" id="hamburger" aria-label="Toggle navigation"
       aria-controls="nav" aria-expanded="false"><Menu/><X/></button>

@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { Resvg } from "@resvg/resvg-js";
 import ot from "opentype.js";
+import { defaultColor, palette } from "../src/theme/palette.ts";
 import { projects } from "../src/projects.ts";
 import { details } from "../src/seo.ts";
 
@@ -55,33 +56,23 @@ const colors = {
   file: "#d19afa",
   cube: "#ffbd72",
 };
-// Put the landscape in a cacheable vector asset so its many paths stay out of
-// the document tree. Make both palettes at build time for immediate theme changes.
-const css = read("src/site.css");
-function horizon(html, light) {
-  const declarations = css.match(
-    light ? /:root\[data-theme=light\]\s*\{([^}]+)/ : /:root\s*\{([^}]+)/,
-  )[1];
-  const palette = Object.fromEntries(
-    [...declarations.matchAll(/--([a-z0-9]+): *(#[a-fA-F0-9]+);/g)].map(
-      (m) => [m[1], m[2]],
-    ),
-  );
-  palette.front ??= palette.bg;
+// Social artwork always uses the original palette. On the site keep the small
+// gradients inline so they can inherit theme colors, and cache the path data.
+function horizon(html) {
+  const colors = palette(defaultColor, false);
   return html.match(/<svg class="horizon"[^>]*>([\s\S]+?)<\/svg>/)[1]
-    .replaceAll(" href=", " xlink:href=").replace(/var\(--(\w+)\)/g, (_, k) => {
-      if (!palette[k]) throw Error("Unknown landscape color " + k);
-      return palette[k];
+    .replaceAll(" href=", " xlink:href=").replace(/var\(--(\w+)\)/g, (_, key) => {
+      if (!colors[key]) throw Error("Unknown landscape color " + key);
+      return colors[key];
     });
 }
-function emitLandscape(markup) {
-  const svg =
-    '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1440 660" preserveAspectRatio="none"><style>@media(prefers-reduced-motion:no-preference){.stars-1{animation:shine 2s alternate 2}.stars-2{animation:shine 1.8s .3s alternate 2}@keyframes shine{to{opacity:.15}}}</style>' +
-    markup + "</svg>";
+function externalizeLandscape(markup) {
+  const [defs] = markup.match(/<defs id="scenery">[\s\S]+?<\/defs>/);
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg">' + defs + "</svg>";
   const hash = createHash("sha256").update(svg).digest("hex").slice(0, 12);
   const path = "/_astro/horizon-" + hash + ".svg";
   writeFileSync("dist" + path, svg);
-  return path;
+  return markup.replace(defs, "").replaceAll('href="#', 'href="' + path + '#');
 }
 for (const p of [null, ...projects]) {
   const slug = p?.repo.toLowerCase() ?? "home";
@@ -90,19 +81,9 @@ for (const p of [null, ...projects]) {
   const accent = p ? colors[p.icon] : "#c7afff";
   let body = '<rect width="1200" height="630" fill="#101020"/>';
   if (!p) {
-    const landscape = horizon(html, false);
+    const landscape = horizon(html);
     if (process.env.PUBLIC_OFFLINE !== "1") {
-      const night = emitLandscape(landscape),
-        day = emitLandscape(horizon(html, true));
-      const styles = "<style>.hero>.horizon{background:url(" + night +
-        ") center/100% 100% no-repeat}:root[data-theme=light] .hero>.horizon{background-image:url(" +
-        day +
-        ")}@media(prefers-color-scheme: light){:root[data-theme=system] .hero>.horizon{background-image:url(" +
-        day + ")}}</style>";
-      html = html.replace(
-        /<svg class="horizon"[\s\S]*?<\/svg>/,
-        '<div class="horizon" aria-hidden="true"></div>',
-      ).replace("</head>", styles + "</head>");
+      html = html.replace(/<svg class="horizon"[\s\S]*?<\/svg>/, externalizeLandscape);
     }
     body += '<g transform="scale(.833333 .954545)">' + landscape + "</g>";
   } else {

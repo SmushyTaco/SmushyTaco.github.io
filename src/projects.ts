@@ -7,7 +7,6 @@ export const projects = [
     repo: "RasterRank",
     type: "Libraries",
     icon: "raster",
-    color: "44 96% 69%",
     tags: ["TypeScript", "C++", "Node.js"],
     summary:
       "An image optimization library and CLI that verify lossless encodings and rank them by file size.",
@@ -21,7 +20,6 @@ export const projects = [
     repo: "APK-Shelf",
     type: "Applications",
     icon: "layers",
-    color: "166 76% 64%",
     tags: ["Kotlin", "JavaFX", "SQLite"],
     summary:
       "A cross-platform desktop application and CLI for managing Android packages and device-specific releases.",
@@ -35,7 +33,6 @@ export const projects = [
     repo: "Event-Library",
     type: "Libraries",
     icon: "event",
-    color: "258 95% 75%",
     tags: ["Kotlin", "JVM", "IntelliJ"],
     summary:
       "A synchronous JVM event bus with cached dispatch and an IntelliJ plugin for static analysis.",
@@ -52,7 +49,6 @@ export const projects = [
     repo: "embedded-postgres",
     type: "Libraries",
     icon: "db",
-    color: "208 100% 69%",
     tags: ["Java", "PostgreSQL", "JUnit"],
     summary:
       "A Java library fork with reference-counted PostgreSQL clusters and configurable shutdown policies.",
@@ -66,7 +62,6 @@ export const projects = [
     repo: "lwjgl3-gradle-plugin",
     type: "Gradle plugins",
     icon: "cube",
-    color: "31 98% 69%",
     tags: ["Kotlin", "Gradle", "Maven Resolver"],
     summary:
       "A Gradle plugin that resolves LWJGL bindings and native libraries by version, operating system, and CPU.",
@@ -80,7 +75,6 @@ export const projects = [
     repo: "Car-Shop",
     type: "Applications",
     icon: "gear",
-    color: "348 89% 73%",
     tags: ["Java", "Spring Boot", "TypeScript"],
     summary:
       "A Spring Boot inventory application for managing parts, product assembly, and sales.",
@@ -91,7 +85,6 @@ export const projects = [
     repo: "dotenv",
     type: "Gradle plugins",
     icon: "terminal",
-    color: "140 60% 65%",
     tags: ["Kotlin", "Gradle", "TestKit"],
     summary:
       "A Gradle plugin for lazy .env lookups in settings and project scripts.",
@@ -105,7 +98,6 @@ export const projects = [
     repo: "properties",
     type: "Gradle plugins",
     icon: "file",
-    color: "277 82% 74%",
     tags: ["Kotlin", "Gradle", "TestKit"],
     summary:
       "A Gradle plugin that reads a specific .properties file while preserving Java’s parsing rules.",

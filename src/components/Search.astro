@@ -94,14 +94,14 @@ import { searchHash } from "../search/data";
     border-radius: 18px;
     background: var(--panel);
     color: var(--ink);
-    box-shadow: 0 26px 100px #07051e45;
+    box-shadow: 0 26px 100px color-mix(in srgb,var(--searchShadow) 27%,transparent);
   }
   dialog[open] {
     display: flex;
     flex-direction: column;
   }
   dialog::backdrop {
-    background: rgb(6 5 20 / .58);
+    background: color-mix(in srgb,var(--backdrop) 58%,transparent);
     backdrop-filter: blur(5px);
   }
   @media (prefers-reduced-motion: no-preference) {

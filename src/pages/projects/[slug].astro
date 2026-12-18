@@ -34,7 +34,7 @@ const study = studies[project.repo];
 const list = homeHref + "#projects";
 ---
 <Page project={project} skip="#content">
-<div id="home" class="case" style={"--tint:"+project.color}>
+<div id="home" class="case" style={`--illustration:var(--${project.icon})`}>
   <Header inside />
   <main class="wrap" id="content" tabindex="-1">
     <a class="back" href={list}><ArrowLeft size={17}/>All projects</a>

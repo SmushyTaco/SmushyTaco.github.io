@@ -4,8 +4,8 @@ import type { CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { projects } from "../projects";
 
-function projectStyle(color: string): CSSProperties & { "--tint": string } {
-  return { "--tint": color };
+function projectStyle(icon: string): CSSProperties & { "--illustration": string } {
+  return { "--illustration": `var(--${icon})` };
 }
 
 export default function Projects() {
@@ -43,7 +43,7 @@ export default function Projects() {
             href={projectHref(p.repo)}
             key={p.repo}
             className="project"
-            style={projectStyle(p.color)}
+            style={projectStyle(p.icon)}
           >
             <span className="art">
               <Emblem icon={p.icon} />

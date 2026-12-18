@@ -232,28 +232,28 @@ const streaks = range(195).map(() => {
   <linearGradient id="sky" x2="0" y2="1">
    <stop stop-color="var(--sky1)"/><stop offset=".35" stop-color="var(--sky2)"/><stop offset=".66" stop-color="var(--sky3)"/>
   </linearGradient>
-  <radialGradient id="glow"><stop stop-color="#ffb290"/><stop offset=".42" stop-color="#ff9592" stop-opacity=".5"/><stop offset="1" stop-color="#f596ad" stop-opacity="0"/></radialGradient>
-  <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#fff6dc"/><stop offset="1" stop-color="#ffb486"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="var(--glow)"/><stop offset=".42" stop-color="var(--skyGlow)" stop-opacity=".5"/><stop offset="1" stop-color="var(--glowEdge)" stop-opacity="0"/></radialGradient>
+  <linearGradient id="sun" x2="0" y2="1"><stop stop-color="var(--sun)"/><stop offset="1" stop-color="var(--sunBase)"/></linearGradient>
   <linearGradient id="lake" x2="0" y2="1"><stop stop-color="var(--water)"/><stop offset="1" stop-color="var(--forest)"/></linearGradient>
   <linearGradient id="fade"><stop stop-color="var(--sky1)" stop-opacity=".98"/><stop offset=".31" stop-color="var(--sky1)" stop-opacity=".94"/><stop offset=".58" stop-color="var(--sky1)" stop-opacity=".42"/><stop offset=".75" stop-color="var(--sky1)" stop-opacity="0"/></linearGradient>
   <linearGradient id="foot" x2="0" y2="1"><stop stop-color="var(--bg)" stop-opacity="0"/><stop offset="1" stop-color="var(--bg)"/></linearGradient>
-  {range(6).map(i=><g id={'fir'+i}><path d={tree()}/><path d={tree()} transform="scale(-1 1)"/><path d="M0 0L2 103H-2Z"/></g>)}
  </defs>
- <rect width="1440" height="660" fill="url(#sky)"/>
- {range(3).map(i=><g class={"stars stars-"+i} fill="white">{stars.filter((_,j)=>j%3===i).map(([cx,cy,R,o])=><circle cx={cx} cy={cy} r={R} opacity={o}/>)}</g>)}
- <ellipse cx="1070" cy="326" rx="494" ry="315" fill="url(#glow)" opacity=".9"/>
- <circle cx="1070" cy="293" r="98" fill="url(#sun)"/>
- <g fill="#ffe0c6" opacity=".36">
+ <defs id="scenery">
+  {range(6).map(i=><g id={'fir'+i}><path d={tree()}/><path d={tree()} transform="scale(-1 1)"/><path d="M0 0L2 103H-2Z"/></g>)}
+ {range(3).map(i=><g id={"sky-stars-"+i} fill="white">{stars.filter((_,j)=>j%3===i).map(([cx,cy,R,o])=><circle cx={cx} cy={cy} r={R} opacity={o}/>)}</g>)}
+ <g id="far-shore">
+ <g fill="var(--clouds)" opacity=".36">
  {range(26).map(()=>{const x=r(600+rand()*900),y=r(225+rand()*126),w=r(30+rand()*215);return <path d={`M${x} ${y}q${r(w*.38)} -3 ${r(w*.6)} -2l${w} 2 -${w} 1Z`}/>})}
  </g>
  <g fill="var(--ridge3)">{[[858,224,1],[915,211,.72],[889,255,.54],[1228,180,.7],[1253,167,.46]].map(([x,y,s])=><path transform={`translate(${x} ${y}) scale(${s})`} d="M-15 -5Q-4 -4 0 0Q5 -7 14 -8Q6 -5 0 4Q-5 -2 -15 -5"/>)}</g>
  {mountains.map((pts,i)=><g>
   <path fill={`var(--ridge${i+1})`} d={'M'+pts.join('L')+'V438H0Z'}/>
-  {i<2 && pts.map(([x,y],j)=>j>0 && y<355 && (pts[j-1]?.[1] ?? y)>y && x>1000 && rand()>.48 && <path fill="#ffd4c0" opacity={rand()*.2} d={`M${x} ${y}l-6 10 -${r(rand()*40)} ${r(rand()*25)}Z`}/>)}
+  {i<2 && pts.map(([x,y],j)=>j>0 && y<355 && (pts[j-1]?.[1] ?? y)>y && x>1000 && rand()>.48 && <path fill="var(--summit)" opacity={rand()*.2} d={`M${x} ${y}l-6 10 -${r(rand()*40)} ${r(rand()*25)}Z`}/>)}
  </g>)}
- <path d="M0 426H1440V660H0Z" fill="url(#lake)"/>
+ </g>
+ <g id="near-shore">
  {range(135).map(()=><path d={`M${r(530+rand()*900)} ${r(426+rand()*120)}h${r(rand()*80)}`} stroke="var(--ridge3)" opacity={rand()*.48}/>)}
- {streaks.map(([x,y,w,o])=><path stroke="#ffe2b1" opacity={o} stroke-width={1+rand()*1.6} d={`M${x} ${y}h${w}`}/>)}
+ {streaks.map(([x,y,w,o])=><path stroke="var(--reflection)" opacity={o} stroke-width={1+rand()*1.6} d={`M${x} ${y}h${w}`}/>)}
  {shores.map(({pts,fill,treeHeight},i)=><g fill={fill}>
   <path d={'M'+pts.join('L')+'V660H0Z'}/>
   {(() => {
@@ -262,6 +262,15 @@ const streaks = range(195).map(() => {
   })()}
  </g>)}
  <g fill="var(--front)">{[[1412,202,3.28],[1340,323,2.24],[1280,389,1.88],[1190,477,1.24],[1368,385,1.49],[57,315,1.6]].map(([x,y,s],i)=><use href={'#fir'+i} transform={`translate(${x} ${y}) scale(${s})`}/>)}</g>
+ </g>
+ </defs>
+ <rect width="1440" height="660" fill="url(#sky)"/>
+ {range(3).map(i=><use class={"stars stars-"+i} href={"#sky-stars-"+i}/> )}
+ <ellipse cx="1070" cy="326" rx="494" ry="315" fill="url(#glow)" opacity=".9"/>
+ <circle cx="1070" cy="293" r="98" fill="url(#sun)"/>
+ <use href="#far-shore"/>
+ <path d="M0 426H1440V660H0Z" fill="url(#lake)"/>
+ <use href="#near-shore"/>
  <rect width="1440" height="660" fill="url(#fade)"/>
  <rect y="455" width="1440" height="205" fill="url(#foot)"/>
 </svg>

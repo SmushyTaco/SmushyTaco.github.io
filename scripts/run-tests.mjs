@@ -4,6 +4,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
+import { palette, contrast, channels, hexColor, interpolateAccent } from "../src/theme/palette.ts";
 import { changedPngs } from "../src/optimized-pngs.ts";
 
 // The optimizer may replace the PNG, keep it as a fallback, or skip it.
@@ -52,6 +53,224 @@ function attach(p) {
     }
   });
 }
+function testPalettes() {
+  const blend = (a, b, weight) => {
+    const other = channels(b);
+    return hexColor(channels(a).map((n, i) => Math.round(n * weight + other[i] * (1 - weight))));
+  };
+  // The original artwork is the center of the transform. Every neighboring
+  // RGB input should keep the full palette close, including the code colors.
+  for (const light of [true, false]) {
+    const base = palette("#B59CFF", light);
+    assert.deepEqual([base.raster, base.layers, base.event], ["#FCD364", "#5DE9C8", "#A783FC"]);
+    for (const hex of ["#B49CFF", "#B69CFF", "#B59BFF", "#B59DFF", "#B59CFE"]) {
+      const near = palette(hex, light);
+      for (const key of Object.keys(base)) {
+        const rgb = channels(base[key]);
+        assert.ok(channels(near[key]).every((n, i) => Math.abs(n - rgb[i]) <= 5), hex + " " + key);
+      }
+    }
+    for (const hex of ["#000000", "#929292", "#FFFFFF"]) {
+      for (const value of Object.values(palette(hex, light))) assert.equal(new Set(channels(value)).size, 1);
+    }
+  }
+  // Exercise the sRGB cube, including grays and all eight corners.
+  for (let i = 0; i < 4096; i++) {
+    const hex = "#" + i.toString(16).padStart(3, "0").replace(/./g, (c) => c + c);
+    for (const light of [true, false]) {
+      const colors = palette(hex, light);
+      const { bg, panel, code, accent, cta, btn, ink, muted, sky1 } = colors;
+      for (const [name, color] of Object.entries(colors)) {
+        assert.match(color, /^#[A-F0-9]{6}$/);
+        if (name.startsWith("syntax")) assert.ok(contrast(color, code) >= 4.5, hex + " " + name);
+      }
+      for (const surface of [bg, panel, sky1, code]) {
+        for (const fg of [ink, muted, accent]) assert.ok(contrast(fg, surface) >= 4.5, hex);
+      }
+      assert.ok(contrast(colors.codeLabel, colors.codeBadge) >= 4.5, hex);
+      assert.ok(contrast(colors.lineNumber, code) >= 4.5, hex);
+      for (const surface of [code, colors.codeHeader, colors.codeHover]) {
+        assert.ok(contrast(colors.codeText, surface) >= 4.5, hex);
+      }
+      assert.ok(contrast(cta, btn) >= 4.5, hex);
+      assert.ok(contrast(blend(cta, "#ffffff", .85), btn) >= 4.5, hex);
+      assert.ok(contrast(accent, blend(accent, panel, .14)) >= 4.5, hex);
+    }
+  }
+}
+
+function testPresetTransitions(presets) {
+  for (const from of presets) {
+    for (const to of presets) {
+      const end = channels(to);
+      let previous = channels(from);
+      for (let i = 0; i <= 120; i++) {
+        const current = channels(interpolateAccent(from, to, i / 120));
+        for (const [channel, value] of current.entries()) {
+          assert.ok(value >= Math.min(previous[channel], end[channel]) &&
+            value <= Math.max(previous[channel], end[channel]),
+            `${from} to ${to}: channel ${channel} reversed or overshot`);
+        }
+        previous = current;
+      }
+      assert.deepEqual(previous, end);
+    }
+  }
+}
+
+async function testSettings() {
+  const context = await browser.newContext({
+    viewport: { width: 320, height: 568 }, colorScheme: "dark", reducedMotion: "reduce",
+  });
+  const p = await context.newPage();
+  attach(p);
+  let releaseEditor;
+  const pending = new Promise((resolve) => { releaseEditor = resolve; });
+  let editorRequests = 0;
+  await p.route("**/_astro/editor.*.js", async (route) => {
+    editorRequests++;
+    await pending;
+    await route.continue();
+  });
+  await p.goto(origin);
+  const menu = p.locator("#themes");
+  const open = () => p.getByRole("button", { name: "Settings", exact: true }).click();
+  const hex = menu.locator("#accent-hex");
+  const sample = async (color) => {
+    await p.waitForFunction((value) => document.documentElement.dataset.accent === value, color);
+    assert.equal(await hex.inputValue(), color);
+  };
+  const colors = () => p.evaluate(() =>
+    ["body", ".lead", ".action", ".art", "#sky stop", ".logo"].map((selector) => {
+      const css = getComputedStyle(document.querySelector(selector));
+      return [css.backgroundColor, css.color, css.stopColor].join(" ");
+    })
+  );
+  const original = await colors();
+  assert.equal(editorRequests, 0);
+  await open();
+  assert.ok(await hex.isDisabled());
+  assert.ok(await menu.getByRole("radio", { name: "Light" }).isEnabled());
+  releaseEditor();
+  await p.waitForFunction(() => document.querySelector('#themes [type="number"]').value === "181");
+  assert.equal(editorRequests, 1);
+  assert.equal(await menu.getByRole("radio", { name: "System" }).isChecked(), true);
+  await scan(p, "settings-dark");
+  const art = () => p.locator(".project .art").evaluateAll((els) =>
+    els.slice(0, 3).map((el) => getComputedStyle(el).color)
+  );
+  const presets = await menu.locator("[data-color]").evaluateAll((buttons) =>
+    buttons.map((button) => button.dataset.color)
+  );
+  assert.ok(presets.length > 1);
+  testPresetTransitions(presets);
+  const initialArt = await art();
+  assert.deepEqual(initialArt, ["rgb(252, 211, 100)", "rgb(93, 233, 200)", "rgb(167, 131, 252)"]);
+  await menu.getByRole("slider", { name: "Red" }).press("ArrowRight");
+  await sample("#B69CFF");
+  assert.deepEqual(await art(), ["rgb(251, 211, 100)", "rgb(92, 233, 201)", "rgb(168, 131, 252)"]);
+  // With reduced motion, the very first rendered frame is the final color.
+  const first = await menu.getByTitle("Mint").evaluate(async (button) => {
+    if (!(button instanceof HTMLButtonElement)) throw Error("Expected a preset button");
+    button.click();
+    await new Promise(requestAnimationFrame);
+    return document.documentElement.dataset.accent;
+  });
+  assert.equal(first, "#32C98A");
+  await sample("#32C98A");
+  const mint = await colors();
+  assert.ok(mint.every((value, i) => value !== original[i]));
+  await menu.getByRole("slider", { name: "Red" }).press("End");
+  await sample("#FFC98A");
+  const green = menu.getByRole("spinbutton", { name: "Green value" });
+  await green.fill("0");
+  await sample("#FF008A");
+  assert.equal(await menu.getByRole("slider", { name: "Green" }).inputValue(), "0");
+  await hex.fill("oops");
+  await hex.press("Enter");
+  assert.equal(await hex.getAttribute("aria-invalid"), "true");
+  await hex.fill("fc0");
+  await hex.press("Enter");
+  await sample("#FFCC00");
+  await menu.getByRole("radio", { name: "Light" }).check();
+  assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--daylight")), "100%");
+  await scan(p, "settings-light");
+  assert.ok(await menu.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await p.reload();
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.accent), "#FFCC00");
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), "light");
+  await p.goto(origin + "/projects/rasterrank/");
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.accent), "#FFCC00");
+  await scan(p, "custom-rasterrank");
+  await open();
+  await p.waitForFunction(() => document.querySelector("#accent-hex").value === "#FFCC00");
+  await menu.getByRole("radio", { name: "System" }).check();
+  for (const scheme of ["dark", "light", "dark"]) {
+    await p.emulateMedia({ colorScheme: scheme });
+    await p.waitForFunction((light) => getComputedStyle(document.documentElement).colorScheme === light, scheme);
+  }
+  await menu.getByRole("button", { name: "Restore defaults" }).click();
+  await p.waitForFunction(() => !document.documentElement.hasAttribute("data-accent"));
+  assert.equal(await p.evaluate(() => localStorage.getItem("palette-v2")), null);
+  await p.goto(origin);
+  assert.deepEqual(await colors(), original);
+  assert.deepEqual(await art(), initialArt);
+  await p.evaluate(() => localStorage.setItem("palette-v1", JSON.stringify({ color: "#B69CFF", css: "obsolete" })));
+  await p.reload();
+  await p.waitForFunction(() => document.documentElement.dataset.accent === "#B69CFF");
+  assert.equal(await p.evaluate(() => localStorage.getItem("palette-v1")), null);
+  assert.equal((await art())[0], "rgb(251, 211, 100)");
+
+  await p.emulateMedia({ reducedMotion: "no-preference" });
+  await open();
+  const midway = await menu.evaluate(async (panel) => {
+    const root = document.documentElement;
+    const start = root.dataset.accent;
+    panel.querySelector('[title="Mint"]').click();
+    for (let i = 0; i < 20; i++) {
+      await new Promise(requestAnimationFrame);
+      if (root.dataset.accent && root.dataset.accent !== start) break;
+    }
+    const state = {
+      visible: root.dataset.accent,
+      sample: panel.querySelector("#accent-hex").value,
+      stored: JSON.parse(localStorage.getItem("palette-v2")).color,
+    };
+    panel.querySelector('[title="Amber"]').click();
+    return state;
+  });
+  assert.equal(midway.stored, "#B69CFF");
+  assert.equal(midway.sample, midway.visible);
+  assert.ok(!["#B69CFF", "#32C98A"].includes(midway.visible));
+  await p.waitForFunction(() => !document.documentElement.hasAttribute("data-accent-transition"));
+  await sample("#FFB538");
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("palette-v2")).color), "#FFB538");
+  await menu.getByTitle("Rose").click();
+  await hex.fill("#123456");
+  await p.waitForFunction(() => document.documentElement.hasAttribute("data-accent-transition"));
+  assert.equal(await hex.inputValue(), "#123456");
+  await sample("#123456");
+  await p.waitForFunction(() => !document.documentElement.hasAttribute("data-accent-transition"));
+
+  // A reset from a non-default light theme should animate both dimensions.
+  const modeProgress = () => p.waitForFunction(() => {
+    const value = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--daylight"));
+    return value > 0 && value < 100;
+  });
+  await menu.getByRole("radio", { name: "Light" }).check();
+  await modeProgress();
+  await p.waitForFunction(() => getComputedStyle(document.documentElement).getPropertyValue("--daylight") === "100%");
+  await menu.getByRole("button", { name: "Restore defaults" }).click();
+  await modeProgress();
+  await p.waitForFunction(() => document.documentElement.hasAttribute("data-accent-transition"));
+  await p.waitForFunction(() => !document.documentElement.hasAttribute("data-accent-transition") &&
+    getComputedStyle(document.documentElement).getPropertyValue("--daylight") === "0%");
+  assert.equal(await hex.inputValue(), "#B59CFF");
+  assert.ok(await menu.getByRole("radio", { name: "System" }).isChecked());
+  assert.equal(await p.evaluate(() => localStorage.getItem("palette-v2")), null);
+  await context.close();
+}
+
 async function testSearch() {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 840 }, colorScheme: "light", reducedMotion: "reduce",
@@ -207,6 +426,8 @@ async function metadata(p, path) {
 }
 try {
   assert.equal(pages.length, 9);
+  testPalettes();
+  await testSettings();
   await testSearch();
   assert.ok(pages.includes("/projects/rasterrank/"));
   for (const colorScheme of ["light", "dark"]) {
@@ -344,17 +565,12 @@ try {
   await p.click("#theme");
   await p.click("[data-choice=light]");
   await p.reload();
-  assert.ok(await p.locator("#theme [data-mode=light]").isVisible());
   await p.click("#theme");
+  assert.ok(await p.locator("[data-choice=light]").isChecked());
   await p.click("[data-choice=system]");
   await p.emulateMedia({ colorScheme: "dark" });
-  assert.ok(await p.locator("#theme [data-mode=system]").isVisible());
-  assert.equal(
-    await p.evaluate(() =>
-      getComputedStyle(document.documentElement).colorScheme
-    ),
-    "dark",
-  );
+  assert.ok(await p.locator("[data-choice=system]").isChecked());
+  assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).colorScheme), "dark");
   await p.emulateMedia({ forcedColors: "active" });
   await p.goto(origin);
   await p.locator(".filters button").nth(2).click();
