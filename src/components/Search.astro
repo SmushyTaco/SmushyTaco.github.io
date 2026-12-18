@@ -5,11 +5,13 @@ import { searchHash } from "../search/data";
 ---
 <dialog id="portfolio-search" aria-label="Search portfolio" data-src={asset(`search/${searchHash}.json`)}>
   <div class="search-field">
-    <Search size={21} aria-hidden="true" />
-    <input type="text" role="combobox" aria-label="Search portfolio" autocomplete="off"
-      autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="100"
-      placeholder="Search the portfolio…" aria-autocomplete="list"
-      aria-controls="search-results" aria-expanded="true" />
+    <div class="search-box">
+      <Search size={21} aria-hidden="true" />
+      <input type="text" role="combobox" aria-label="Search portfolio" autocomplete="off"
+        autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="100"
+        placeholder="Search the portfolio…" aria-autocomplete="list"
+        aria-controls="search-results" aria-expanded="true" />
+    </div>
     <button type="button" aria-label="Close search"><X size={19} aria-hidden="true" /></button>
   </div>
   <div class="search-info">
@@ -71,7 +73,11 @@ import { searchHash } from "../search/data";
   retry.addEventListener("click", openSearch);
   dialog.querySelector(".search-field button")!.addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (event) => {
-    if (event.target === dialog) dialog.close();
+    if (event.target !== dialog) return;
+    const { left, right, top, bottom } = dialog.getBoundingClientRect();
+    if (event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom) {
+      dialog.close();
+    }
   });
   document.addEventListener("keydown", (event) => {
     if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey ||
@@ -122,6 +128,7 @@ import { searchHash } from "../search/data";
     color: var(--accent);
     border-bottom: 1px solid var(--line);
   }
+  .search-box { display: contents; }
   input {
     flex: 1;
     min-width: 0;

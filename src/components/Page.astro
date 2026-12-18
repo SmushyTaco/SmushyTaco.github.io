@@ -2,6 +2,7 @@
 import "@fontsource-variable/inter/index.css";
 import "@fontsource-variable/manrope/index.css";
 import "../site.css";
+import "../theme/materials.css";
 import { createStyles, defaultColor } from "../theme/palette";
 import { ArrowUp } from "lucide-react";
 import { github, linkedin } from "../projects";
@@ -16,7 +17,7 @@ interface Props {
 const { skip, ...metadata } = Astro.props;
 ---
 <!doctype html>
-<html lang="en" data-theme="system">
+<html lang="en" data-theme="system" data-style="flat">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -27,6 +28,7 @@ const { skip, ...metadata } = Astro.props;
       // Restore both palettes before paint, without loading the color editor.
       try {
         const root = document.documentElement;
+        if (localStorage.getItem("interface-style") === "skeuomorphic") root.dataset.style = "skeuomorphic";
         const mode = localStorage.getItem("theme");
         if (mode === "light" || mode === "dark") root.dataset.theme = mode;
         const saved = JSON.parse(localStorage.getItem("palette-v2") || "null");

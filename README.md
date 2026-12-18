@@ -24,7 +24,9 @@ deno task preview
 
 ## Appearance
 
-Open Settings in the header to select System, Light or Dark and choose an accent. The color editor loads on first open. Presets, RGB sliders, numeric fields and three- or six-digit hex input all update the same color. Presets, valid hex edits and Restore defaults ease each RGB channel toward its target. The editor derives the OKLCH palette from the displayed RGB values on each frame. Appearance changes blend the light and dark palettes over the same 360 ms. RGB sliders and numeric fields respond immediately. Reduced motion skips the animations. Restore defaults returns to System and the original lavender palette.
+Open Settings in the header to select System, Light or Dark and choose an accent. The color editor loads on first open. Presets, RGB sliders, numeric fields and three- or six-digit hex input all update the same color. Presets, valid hex edits and Restore defaults ease each RGB channel toward its target. The editor derives the OKLCH palette from the displayed RGB values on each frame. Appearance changes blend the light and dark palettes over the same 360 ms. RGB sliders and numeric fields respond immediately. Reduced motion skips the animations.
+
+Interface style is independent of appearance and color. Flat is the default. Skeuomorphic adds directional lighting, tactile controls and dimensional vector artwork. The browser remembers the selection locally. Restore defaults returns to Flat, System and lavender. Forced colors bypass the material effects. Edit the shared lighting in `src/theme/materials.css` and the eight illustrations in `src/components/Relief.tsx`.
 
 The original colors in `src/theme/palette.ts` supply both the static design and the editor. The editor rotates each hue by the change from lavender in OKLCH, scales chroma toward grayscale for neutral selections and adjusts lightness for contrast after conversion to sRGB. The browser saves both palettes locally under `palette-v2` for restoration before paint. Older settings retain the selected RGB value and regenerate the colors once.
 

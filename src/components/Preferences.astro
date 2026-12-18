@@ -1,10 +1,14 @@
 ---
-import { Check, Monitor, Moon, RotateCcw, Sun, X } from "lucide-react";
+import { Box, Check, Monitor, Moon, RotateCcw, Square, Sun, X } from "lucide-react";
 import { contrast, defaultColor } from "../theme/palette";
 const modes = [
   { name: "System", Icon: Monitor },
   { name: "Light", Icon: Sun },
   { name: "Dark", Icon: Moon },
+];
+const styles = [
+  { name: "Flat", Icon: Square },
+  { name: "Skeuomorphic", Icon: Box },
 ];
 const presets = [
   ["Lavender", defaultColor], ["Blue", "#5085FF"], ["Cyan", "#16BED4"],
@@ -31,6 +35,17 @@ const channels = ["Red", "Green", "Blue"];
       )}
     </div>
   </fieldset>
+  <fieldset class="styles">
+    <legend>Interface style</legend>
+    <div class="modes">
+      {styles.map(({ name, Icon }) =>
+        <label>
+          <input type="radio" name="interface-style" value={name.toLowerCase()} checked={name === "Flat"}/>
+          <Icon size={16} aria-hidden="true"/>{name}
+        </label>
+      )}
+    </div>
+  </fieldset>
   <div id="color-loading" role="status">Loading colors…</div>
   <fieldset class="color-controls" disabled aria-label="Custom accent">
     <div class="color-head">
@@ -45,7 +60,7 @@ const channels = ["Red", "Green", "Blue"];
     <div class="swatches" role="group" aria-label="Color presets">
       {presets.map(([name, hex]) =>
         <button type="button" aria-label={name} title={name} aria-pressed={hex === defaultColor}
-          data-color={hex} style={{background: hex, color: contrast(hex, "#FFFFFF") > 4.5 ? "white" : "black"}}>
+          data-color={hex} style={{backgroundColor: hex, color: contrast(hex, "#FFFFFF") > 4.5 ? "white" : "black"}}>
           <Check size={16} strokeWidth={2.7} aria-hidden="true"/>
         </button>
       )}
@@ -127,6 +142,8 @@ const channels = ["Red", "Green", "Blue"];
     background: color-mix(in srgb,var(--ink) 6%,var(--panel));
     gap: 2px;
   }
+  .styles { margin-top: 15px; }
+  .styles .modes { grid-template-columns: 2fr 3fr; }
   .modes label {
     position: relative;
     justify-content: center;
@@ -274,6 +291,15 @@ const channels = ["Red", "Green", "Blue"];
   @media (max-width:350px) {
     .modes label :global(svg) { display: none; }
     .swatches button { width: 24px; }
+  }
+  @media (max-height: 660px) {
+    .settings-head, .settings-foot { padding-block: 8px; }
+    .styles, .settings-foot, .color-head { margin-top: 8px; }
+    .color-head { padding-top: 8px; }
+    .channels { gap: 4px; }
+    legend { margin-bottom: 4px; }
+    .swatches { padding-block: 12px; }
+    .modes label { min-height: 32px; }
   }
   @media (forced-colors: active) {
     .swatches button, .done { border: 1px solid ButtonText; }

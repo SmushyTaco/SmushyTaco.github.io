@@ -13,7 +13,7 @@ function context(item: Entry, matches: Matches) {
     const excerpt = (offset ? "…" : "") + item.text.slice(offset, offset + 110);
     return item.parent ? item.parent + " · " + excerpt : excerpt;
   }
-  return item.parent ?? item.tags?.slice(0, 5).join(" · ") ?? item.text;
+  return item.parent ?? item.tags?.slice(0, item.cardTagCount ?? 5).join(" · ") ?? item.text;
 }
 
 // Highlight literal text only. Never interpret a query as markup or a regular expression.
@@ -51,8 +51,12 @@ export function setupSearch(dialog: HTMLDialogElement, entries: Entry[]) {
     if (scroll) {
       const row = link.getBoundingClientRect();
       const panel = list.getBoundingClientRect();
-      if (row.top < panel.top) list.scrollTop += row.top - panel.top;
-      else if (row.bottom > panel.bottom) list.scrollTop += row.bottom - panel.bottom;
+      // Leave room for the selection outline when navigating by keyboard.
+      const padding = getComputedStyle(list);
+      const top = panel.top + parseFloat(padding.paddingTop);
+      const bottom = panel.bottom - parseFloat(padding.paddingBottom);
+      if (row.top < top) list.scrollTop += row.top - top;
+      else if (row.bottom > bottom) list.scrollTop += row.bottom - bottom;
     }
   }
 

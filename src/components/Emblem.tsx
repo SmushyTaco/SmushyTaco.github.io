@@ -1,3 +1,4 @@
+import Relief from "./Relief";
 import type { Project } from "../projects";
 
 export default function Emblem({ icon }: { icon: Project["icon"] }) {
@@ -15,6 +16,7 @@ export default function Emblem({ icon }: { icon: Project["icon"] }) {
         </linearGradient>
       </defs>
       <g
+        className="drawing"
         stroke="currentColor"
         strokeWidth="1.45"
         strokeLinejoin="round"
@@ -141,6 +143,7 @@ export default function Emblem({ icon }: { icon: Project["icon"] }) {
           )}
         </g>
       </g>
+      <Relief icon={icon} />
     </svg>
   );
 }

@@ -6,6 +6,7 @@ export interface Entry {
   id?: string;
   parent?: string;
   tags?: string[];
+  cardTagCount?: number;
   text: string;
 }
 

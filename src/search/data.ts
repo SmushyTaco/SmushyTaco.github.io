@@ -10,7 +10,7 @@ const entries: Entry[] = [];
 for (const { name, repo, tags, icon, summary } of projects) {
   const study = studies[repo];
   entries.push({
-    title: name, repo, tags: [...new Set([...tags, ...study.stack])],
+    title: name, repo, cardTagCount: tags.length, tags: [...new Set([...tags, ...study.stack])],
     text: [study.kind, summary, study.intro].join(" "),
   });
   for (const { title, label, id, blocks } of study.chapters) {

@@ -61,7 +61,9 @@ const colors = {
 function horizon(html) {
   const colors = palette(defaultColor, false);
   return html.match(/<svg class="horizon"[^>]*>([\s\S]+?)<\/svg>/)[1]
-    .replaceAll(" href=", " xlink:href=").replace(/var\(--(\w+)\)/g, (_, key) => {
+    .replaceAll(" href=", " xlink:href=")
+    .replace(/var\(--(?:rim|sparkle|needles),none\)/g, "none")
+    .replace(/var\(--(\w+)\)/g, (_, key) => {
       if (!colors[key]) throw Error("Unknown landscape color " + key);
       return colors[key];
     });

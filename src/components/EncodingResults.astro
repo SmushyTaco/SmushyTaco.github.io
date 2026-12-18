@@ -196,6 +196,10 @@ const preview = import.meta.env.DEV
       background: var(--panel);
     }
     .picker svg { flex-shrink: 0; }
+    .trigger[aria-expanded=true] svg { transform: rotate(180deg); }
+    @media (prefers-reduced-motion: no-preference) {
+      .trigger svg { transition: transform .18s ease-in-out; }
+    }
     .trigger:is(:hover, [aria-expanded=true]) { border-color: var(--accent); }
     .picker .popup {
       z-index: 2;

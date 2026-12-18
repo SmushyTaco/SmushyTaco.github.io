@@ -107,6 +107,20 @@ const mountains = [
     360,
   ], 16),
 ];
+// Small facets on slopes facing the sunset. Reuse the existing contour
+// points without advancing the random sequence used by the original scene.
+function facets(points: [number, number][], layer: number) {
+  let path = "";
+  for (let i = 3; i < points.length; i += 3) {
+    const [x,y] = points[i]!, [px,py] = points[i-3]!;
+    const direction = x < 1070 ? 1 : -1;
+    if (x < 600 || direction * (y-py) < 3) continue;
+    const length = Math.min(55, (12 + Math.abs(y-py) * 2) / (layer + 1));
+    path += `M${px} ${py}L${points.slice(i-2,i+1).join("L")}l${r(length * direction)} ${r(length)}Z`;
+  }
+  return path;
+}
+
 const shores = [
   {
     fill: "var(--pine)",
@@ -223,7 +237,7 @@ const streaks = range(195).map(() => {
     r(429 + y),
     r(3 + rand() * (16 + y * .28)),
     rand() * (.83 - y * .004),
-  ];
+  ] as const;
 });
 ---
 <svg class="horizon" aria-hidden="true" viewBox="0 0 1440 660"
@@ -235,11 +249,15 @@ const streaks = range(195).map(() => {
   <radialGradient id="glow"><stop stop-color="var(--glow)"/><stop offset=".42" stop-color="var(--skyGlow)" stop-opacity=".5"/><stop offset="1" stop-color="var(--glowEdge)" stop-opacity="0"/></radialGradient>
   <linearGradient id="sun" x2="0" y2="1"><stop stop-color="var(--sun)"/><stop offset="1" stop-color="var(--sunBase)"/></linearGradient>
   <linearGradient id="lake" x2="0" y2="1"><stop stop-color="var(--water)"/><stop offset="1" stop-color="var(--forest)"/></linearGradient>
+  <radialGradient id="haze">
+   <stop stop-color="var(--sun)" stop-opacity=".68"/><stop offset=".5" stop-color="var(--glow)" stop-opacity=".29"/>
+   <stop offset="1" stop-color="var(--skyGlow)" stop-opacity="0"/>
+  </radialGradient>
   <linearGradient id="fade"><stop stop-color="var(--sky1)" stop-opacity=".98"/><stop offset=".31" stop-color="var(--sky1)" stop-opacity=".94"/><stop offset=".58" stop-color="var(--sky1)" stop-opacity=".42"/><stop offset=".75" stop-color="var(--sky1)" stop-opacity="0"/></linearGradient>
   <linearGradient id="foot" x2="0" y2="1"><stop stop-color="var(--bg)" stop-opacity="0"/><stop offset="1" stop-color="var(--bg)"/></linearGradient>
  </defs>
  <defs id="scenery">
-  {range(6).map(i=><g id={'fir'+i}><path d={tree()}/><path d={tree()} transform="scale(-1 1)"/><path d="M0 0L2 103H-2Z"/></g>)}
+  {range(6).map(i=><g id={'fir'+i}><path d={tree()}/><path d={tree()} transform="scale(-1 1)" stroke="var(--needles,none)" stroke-width={.25 + i*.08} stroke-dasharray="3 2"/><path d="M0 0L2 103H-2Z"/></g>)}
  {range(3).map(i=><g id={"sky-stars-"+i} fill="white">{stars.filter((_,j)=>j%3===i).map(([cx,cy,R,o])=><circle cx={cx} cy={cy} r={R} opacity={o}/>)}</g>)}
  <g id="far-shore">
  <g fill="var(--clouds)" opacity=".36">
@@ -248,10 +266,12 @@ const streaks = range(195).map(() => {
  <g fill="var(--ridge3)">{[[858,224,1],[915,211,.72],[889,255,.54],[1228,180,.7],[1253,167,.46]].map(([x,y,s])=><path transform={`translate(${x} ${y}) scale(${s})`} d="M-15 -5Q-4 -4 0 0Q5 -7 14 -8Q6 -5 0 4Q-5 -2 -15 -5"/>)}</g>
  {mountains.map((pts,i)=><g>
   <path fill={`var(--ridge${i+1})`} d={'M'+pts.join('L')+'V438H0Z'}/>
+  <path d={facets(pts,i)} fill="var(--rim,none)" opacity={.45-i*.09}/>
   {i<2 && pts.map(([x,y],j)=>j>0 && y<355 && (pts[j-1]?.[1] ?? y)>y && x>1000 && rand()>.48 && <path fill="var(--summit)" opacity={rand()*.2} d={`M${x} ${y}l-6 10 -${r(rand()*40)} ${r(rand()*25)}Z`}/>)}
  </g>)}
  </g>
  <g id="near-shore">
+ <path fill="var(--sparkle,none)" d={streaks.filter(([x,y])=>Math.abs(x-1070)<(y-416)*.55).map(([x,y,w])=>`M${x} ${y}l${w} -1 ${r(w*.6)} 2h-${w}Z`).join("")}/>
  {range(135).map(()=><path d={`M${r(530+rand()*900)} ${r(426+rand()*120)}h${r(rand()*80)}`} stroke="var(--ridge3)" opacity={rand()*.48}/>)}
  {streaks.map(([x,y,w,o])=><path stroke="var(--reflection)" opacity={o} stroke-width={1+rand()*1.6} d={`M${x} ${y}h${w}`}/>)}
  {shores.map(({pts,fill,treeHeight},i)=><g fill={fill}>
@@ -266,10 +286,24 @@ const streaks = range(195).map(() => {
  </defs>
  <rect width="1440" height="660" fill="url(#sky)"/>
  {range(3).map(i=><use class={"stars stars-"+i} href={"#sky-stars-"+i}/> )}
+ <g class="atmosphere" display="none">
+  <ellipse cx="1070" cy="290" rx="360" ry="242" fill="url(#haze)"/>
+  <g fill="var(--sun)">
+   {[[672,167],[839,104],[956,158],[560,78],[1328,159],[1385,72],[1178,114]].map(([x,y],i)=>
+    <path transform={`translate(${x} ${y}) scale(${.36+(i%3)*.22})`} d="M0-10Q.7-1 7 0Q.7 1 0 10Q-.7 1-7 0Q-.7-1 0-10"/>
+   )}
+  </g>
+ </g>
  <ellipse cx="1070" cy="326" rx="494" ry="315" fill="url(#glow)" opacity=".9"/>
  <circle cx="1070" cy="293" r="98" fill="url(#sun)"/>
+ <g class="atmosphere" display="none">
+  <circle cx="1070" cy="293" r="98" stroke="var(--sun)" stroke-width="3" fill="url(#haze)"/>
+  <path d="M1034 292 663 199 1039 271ZM1127 307 1440 162 1133 287ZM995 310 427 390 998 299Z" fill="var(--sun)" opacity=".09"/>
+ </g>
  <use href="#far-shore"/>
+ <ellipse class="atmosphere" display="none" cx="1070" cy="346" rx="332" ry="94" fill="url(#haze)" opacity=".63"/>
  <path d="M0 426H1440V660H0Z" fill="url(#lake)"/>
+ <ellipse class="atmosphere" display="none" cx="1070" cy="463" rx="140" ry="38" fill="url(#haze)"/>
  <use href="#near-shore"/>
  <rect width="1440" height="660" fill="url(#fade)"/>
  <rect y="455" width="1440" height="205" fill="url(#foot)"/>

@@ -92,6 +92,13 @@ function testPalettes() {
       for (const surface of [code, colors.codeHeader, colors.codeHover]) {
         assert.ok(contrast(colors.codeText, surface) >= 4.5, hex);
       }
+      // Check the lower-contrast end of each gradient in both themes.
+      const metal = light ? blend(panel, colors.shadow, .91) : blend(panel, "#ffffff", .90);
+      assert.ok(contrast(accent, metal) >= 4.5, hex + " metal");
+      assert.ok(contrast(ink, metal) >= 4.5, hex + " toolbar");
+      assert.ok(contrast(btn, blend(cta, light ? "#ffffff" : colors.shadow, .88)) >= 4.5, hex + " enamel");
+      const selection = blend(blend(panel, accent, .89), light ? "#000000" : "#ffffff", light ? .97 : .95);
+      for (const fg of [accent, muted, ink]) assert.ok(contrast(fg, selection) >= 4.5, hex + " search result");
       assert.ok(contrast(cta, btn) >= 4.5, hex);
       assert.ok(contrast(blend(cta, "#ffffff", .85), btn) >= 4.5, hex);
       assert.ok(contrast(accent, blend(accent, panel, .14)) >= 4.5, hex);
@@ -156,6 +163,23 @@ async function testSettings() {
   assert.equal(editorRequests, 1);
   assert.equal(await menu.getByRole("radio", { name: "System" }).isChecked(), true);
   await scan(p, "settings-dark");
+  const flat = menu.getByRole("radio", { name: "Flat" });
+  const dimensional = menu.getByRole("radio", { name: "Skeuomorphic" });
+  assert.ok(await flat.isChecked());
+  const bounds = () => menu.evaluate((element) =>
+    [element.clientWidth, element.clientHeight, element.scrollWidth, element.scrollHeight]
+  );
+  const initialBounds = await bounds();
+  await flat.press("ArrowRight");
+  assert.ok(await dimensional.isChecked());
+  assert.deepEqual(await bounds(), initialBounds);
+  assert.ok(await p.locator(".relief").first().isVisible());
+  assert.ok(await p.locator(".drawing").first().isHidden());
+  assert.equal(await p.evaluate(() => localStorage.getItem("interface-style")), "skeuomorphic");
+  await scan(p, "skeuomorphic-dark-settings");
+  await p.emulateMedia({ forcedColors: "active" });
+  assert.equal(await menu.evaluate((el) => getComputedStyle(el).boxShadow), "none");
+  await p.emulateMedia({ forcedColors: "none" });
   const art = () => p.locator(".project .art").evaluateAll((els) =>
     els.slice(0, 3).map((el) => getComputedStyle(el).color)
   );
@@ -201,6 +225,7 @@ async function testSettings() {
   assert.equal(await p.evaluate(() => document.documentElement.dataset.theme), "light");
   await p.goto(origin + "/projects/rasterrank/");
   assert.equal(await p.evaluate(() => document.documentElement.dataset.accent), "#FFCC00");
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.style), "skeuomorphic");
   await scan(p, "custom-rasterrank");
   await open();
   await p.waitForFunction(() => document.querySelector("#accent-hex").value === "#FFCC00");
@@ -212,7 +237,9 @@ async function testSettings() {
   await menu.getByRole("button", { name: "Restore defaults" }).click();
   await p.waitForFunction(() => !document.documentElement.hasAttribute("data-accent"));
   assert.equal(await p.evaluate(() => localStorage.getItem("palette-v2")), null);
+  assert.equal(await p.evaluate(() => localStorage.getItem("interface-style")), null);
   await p.goto(origin);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.style), "flat");
   assert.deepEqual(await colors(), original);
   assert.deepEqual(await art(), initialArt);
   await p.evaluate(() => localStorage.setItem("palette-v1", JSON.stringify({ color: "#B69CFF", css: "obsolete" })));
@@ -223,6 +250,8 @@ async function testSettings() {
 
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await open();
+  await dimensional.check();
+  await p.waitForFunction(() => document.documentElement.dataset.style === "skeuomorphic");
   const midway = await menu.evaluate(async (panel) => {
     const root = document.documentElement;
     const start = root.dataset.accent;
@@ -265,6 +294,7 @@ async function testSettings() {
   await p.waitForFunction(() => document.documentElement.hasAttribute("data-accent-transition"));
   await p.waitForFunction(() => !document.documentElement.hasAttribute("data-accent-transition") &&
     getComputedStyle(document.documentElement).getPropertyValue("--daylight") === "0%");
+  await p.waitForFunction(() => document.documentElement.dataset.style === "flat");
   assert.equal(await hex.inputValue(), "#B59CFF");
   assert.ok(await menu.getByRole("radio", { name: "System" }).isChecked());
   assert.equal(await p.evaluate(() => localStorage.getItem("palette-v2")), null);
@@ -303,6 +333,9 @@ async function testSearch() {
   assert.equal(requests.length, 2);
   assert.ok(requests.includes(data));
   assert.equal(await results.count(), pages.length - 1);
+  assert.deepEqual(await dialog.locator(".result-context").allTextContents(),
+    await page.locator(".project .tags").evaluateAll((groups) =>
+      groups.map((group) => Array.from(group.children, (tag) => tag.textContent).join(" · "))));
   assert.ok(await field.evaluate((input) => input === document.activeElement));
   await page.keyboard.press("ArrowUp");
   assert.equal(await results.last().getAttribute("aria-selected"), "true");
@@ -313,6 +346,23 @@ async function testSearch() {
   await field.fill("Kotln");
   assert.ok((await active.innerText()).includes("Kotlin"));
   await scan(page, "search-light");
+  const checkSearchFrame = async (name) => {
+    await page.evaluate(() => document.documentElement.dataset.style = "skeuomorphic");
+    await field.fill("");
+    for (const key of ["ArrowUp", "ArrowDown"]) {
+      await field.press(key);
+      assert.ok(await active.evaluate((link) => {
+        const row = link.getBoundingClientRect();
+        const list = link.parentElement.getBoundingClientRect();
+        return row.top >= list.top + 4 && row.bottom <= list.bottom - 4;
+      }), name + " selected row has room for its outline");
+    }
+    await dialog.click({ position: { x: 5, y: 110 } });
+    assert.ok(await dialog.isVisible(), "Clicking the frame should keep search open");
+    await scan(page, name);
+    await page.evaluate(() => document.documentElement.dataset.style = "flat");
+  };
+  await checkSearchFrame("search-skeuomorphic-light");
   await page.keyboard.press("Escape");
   assert.ok(await trigger.evaluate((button) => document.activeElement === button));
   await page.keyboard.press("Meta+k");
@@ -327,6 +377,8 @@ async function testSearch() {
     assert.equal(await active.locator(".result-label").innerText(), title);
   }
   await scan(page, "search-dark-mobile");
+  await checkSearchFrame("search-skeuomorphic-mobile");
+  await field.fill("AWS");
   assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
   await field.press("Enter");
   await page.waitForURL(origin + "/#certifications");
@@ -462,7 +514,17 @@ try {
           ),
           path + " overflow " + width,
         );
-        await scan(p, path + " " + colorScheme + " " + width);
+        const layout = (style) => p.evaluate((name) => {
+          document.documentElement.dataset.style = name;
+          const sections = document.querySelectorAll("header,main,h1,h2,section,figure,.project,.art,footer");
+          return [document.documentElement.scrollWidth, ...Array.from(sections, (el) =>
+            [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight]
+          )];
+        }, style);
+        const baseline = await layout("flat");
+        await scan(p, path + " flat " + colorScheme + " " + width);
+        assert.deepEqual(await layout("skeuomorphic"), baseline, "Style changed geometry at " + path + " " + width);
+        await scan(p, path + " skeuomorphic " + colorScheme + " " + width);
         await p.addStyleTag({
           content:
             "*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}",
@@ -473,6 +535,8 @@ try {
           ),
           path + " spaced text " + width,
         );
+        await layout("flat");
+        expect(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + " flat spaced text");
         await p.evaluate(() =>
           document.head.lastElementChild?.tagName === "STYLE" &&
           document.head.lastElementChild.remove()

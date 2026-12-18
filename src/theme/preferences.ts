@@ -1,6 +1,7 @@
 const root = document.documentElement;
 const panel = document.querySelector<HTMLElement>("#themes")!;
 const modes = panel.querySelectorAll<HTMLInputElement>("[name=appearance]");
+const styles = panel.querySelectorAll<HTMLInputElement>("[name=interface-style]");
 const system = matchMedia("(prefers-color-scheme: light)");
 
 function syncMode() {
@@ -25,6 +26,23 @@ function setMode(mode: string) {
   } catch { /* Preferences still work for this page. */ }
 }
 
+function setStyle(style: string) {
+  for (const radio of styles) radio.checked = radio.value === style;
+  const apply = () => { root.dataset.style = style; };
+  if (document.startViewTransition && matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)").matches) {
+    document.startViewTransition(apply);
+  } else apply();
+  try {
+    if (style === "flat") localStorage.removeItem("interface-style");
+    else localStorage.setItem("interface-style", style);
+  } catch { /* The preference still applies to the current page. */ }
+}
+
+for (const radio of styles) {
+  radio.checked = radio.value === root.dataset.style;
+  radio.addEventListener("change", () => setStyle(radio.value));
+}
+
 // Keep link and button hover transitions from lagging behind the page colors.
 for (const event of ["transitionrun", "transitionend", "transitioncancel"] as const) {
   root.addEventListener(event, (e) => {
@@ -42,7 +60,10 @@ for (const mode of modes) mode.addEventListener("change", () => setMode(mode.val
 let editor: Promise<void> | undefined;
 function loadEditor() {
   editor ??= import("./editor").then(({ setup }) => {
-    setup(panel, syncMode, () => setMode("system"));
+    setup(panel, syncMode, () => {
+      if (root.dataset.style !== "flat") setStyle("flat");
+      setMode("system");
+    });
     panel.querySelector<HTMLFieldSetElement>(".color-controls")!.disabled = false;
     panel.querySelector<HTMLButtonElement>("#reset-colors")!.disabled = false;
     panel.querySelector<HTMLElement>("#color-loading")!.hidden = true;
