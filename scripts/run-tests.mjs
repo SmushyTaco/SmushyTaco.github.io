@@ -3,6 +3,7 @@ import { chromium } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import { changedPngs } from "../src/optimized-pngs.ts";
 
 // The optimizer may replace the PNG, keep it as a fallback, or skip it.
@@ -51,6 +52,89 @@ function attach(p) {
     }
   });
 }
+async function testSearch() {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 840 }, colorScheme: "light", reducedMotion: "reduce",
+  });
+  const page = await context.newPage();
+  attach(page);
+  const requests = [];
+  page.on("request", (request) => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/search/") || path.startsWith("/_astro/engine.")) requests.push(path);
+  });
+  await page.goto(origin);
+  const dialog = page.locator("#portfolio-search");
+  const trigger = page.locator("#search-open");
+  const field = dialog.getByRole("combobox");
+  const results = dialog.getByRole("option");
+  const active = dialog.locator('[role="option"][aria-selected=true]');
+  const data = await dialog.getAttribute("data-src");
+  const raw = fs.readFileSync("dist" + data);
+  const hash = createHash("sha256").update(raw).digest("hex").slice(0, 16);
+  assert.equal(data, "/search/" + hash + ".json");
+  for (const { repo, id } of JSON.parse(raw)) {
+    const url = repo ? "/projects/" + repo.toLowerCase() + "/" : "/";
+    assert.ok(pages.includes(url), url);
+    if (id) assert.ok(fs.readFileSync("dist" + url + "index.html", "utf8").includes('id="' + id + '"'), id);
+  }
+  assert.deepEqual(requests, []);
+  await page.keyboard.press("Control+k");
+  await results.first().waitFor();
+  assert.equal(requests.length, 2);
+  assert.ok(requests.includes(data));
+  assert.equal(await results.count(), pages.length - 1);
+  assert.ok(await field.evaluate((input) => input === document.activeElement));
+  await page.keyboard.press("ArrowUp");
+  assert.equal(await results.last().getAttribute("aria-selected"), "true");
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await results.first().getAttribute("id"), await field.getAttribute("aria-activedescendant"));
+  await page.keyboard.press("Escape");
+  await trigger.click();
+  await field.fill("Kotln");
+  assert.ok((await active.innerText()).includes("Kotlin"));
+  await scan(page, "search-light");
+  await page.keyboard.press("Escape");
+  assert.ok(await trigger.evaluate((button) => document.activeElement === button));
+  await page.keyboard.press("Meta+k");
+  assert.equal(requests.length, 2);
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  for (const [query, title] of [
+    ["C++", "RasterRank"], ["PostgresSQL", "Embedded Postgres"], ["Event Library", "Event Library"],
+    ["WGU", "Education"], ["résumé", "About me"], ["LinkedIn", "Contact"], ["AWS", "Certifications"],
+  ]) {
+    await field.fill(query);
+    assert.equal(await active.locator(".result-label").innerText(), title);
+  }
+  await scan(page, "search-dark-mobile");
+  assert.ok(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth));
+  await field.press("Enter");
+  await page.waitForURL(origin + "/#certifications");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "certifications");
+  await page.keyboard.press("Control+k");
+  await field.fill("zzzzzzznomatches");
+  assert.equal(await results.count(), 0);
+  assert.match(await dialog.getByRole("status").innerText(), /No results/);
+  await field.fill("jpeg xl");
+  const href = await active.getAttribute("href");
+  assert.ok(href.startsWith("/projects/rasterrank/#"));
+  await active.click();
+  await page.waitForURL(origin + href);
+  await page.locator(new URL(page.url()).hash).waitFor();
+
+  // A temporary network error must allow a fresh attempt, even while typing.
+  await page.route("**/search/*.json", (route) => route.abort(), { times: 1 });
+  await page.keyboard.press("Control+k");
+  await field.fill("Kotlin Gradle");
+  await dialog.getByRole("button", { name: "Retry" }).click();
+  await results.first().waitFor();
+  assert.match(await active.innerText(), /Kotlin/);
+  assert.ok(await results.count() <= 10);
+  await dialog.getByRole("button", { name: "Close search" }).click();
+  await context.close();
+}
+
 async function metadata(p, path) {
   const canonical = "https://nikanradan.com" + path;
   const info = await p.evaluate(() => ({
@@ -123,6 +207,7 @@ async function metadata(p, path) {
 }
 try {
   assert.equal(pages.length, 9);
+  await testSearch();
   assert.ok(pages.includes("/projects/rasterrank/"));
   for (const colorScheme of ["light", "dark"]) {
     const ctx = await browser.newContext({

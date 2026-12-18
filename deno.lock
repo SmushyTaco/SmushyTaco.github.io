@@ -16,6 +16,7 @@
     "npm:@types/react-dom@19.3.0": "19.3.0_@types+react@19.3.3",
     "npm:@types/react@19.3.3": "19.3.3",
     "npm:astro@7.5.1": "7.5.1",
+    "npm:fuse.js@7.5.0": "7.5.0",
     "npm:lighthouse@13.8.0": "13.8.0",
     "npm:lucide-react@1.91.0": "1.91.0_@types+react@19.3.3_react@19.3.1",
     "npm:motion@15.0.2": "15.0.2_react@19.3.1_react-dom@19.3.1",
@@ -1643,6 +1644,9 @@
       "os": ["darwin"],
       "scripts": true
     },
+    "fuse.js@7.5.0": {
+      "integrity": "sha512-sQtrEfA+ez/3G0cCZecF70oqpCRttCexYUG4mUrtWL49ULUzUyxokt5kyqwtKzj1270RaKih+hcP3qLcumccow=="
+    },
     "get-caller-file@2.0.5": {
       "integrity": "sha512-DyFP3BM/3YHTQOCUL/w0OZHR0lpKeGrxotcHWcqNEdnltqFwXVfhEBQ94eIo34AfQpo0rGki4cyIiftY06h2Fg=="
     },
@@ -2800,6 +2804,7 @@
         "npm:@types/react-dom@19.3.0",
         "npm:@types/react@19.3.3",
         "npm:astro@7.5.1",
+        "npm:fuse.js@7.5.0",
         "npm:lighthouse@13.8.0",
         "npm:lucide-react@1.91.0",
         "npm:motion@15.0.2",

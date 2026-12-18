@@ -11,23 +11,11 @@ import {
 } from "lucide-react";
 import { email, github, linkedin } from "../projects";
 import Horizon from "../components/Horizon.astro";
+import { biography, certifications, degrees } from "../profile";
 import Projects from "../components/Projects";
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const cv = base + "/Nikan-Radan-Resume.pdf";
-const degrees = [
-  [
-    "MBA, Data Analytics",
-    "Louisiana State University Shreveport",
-    "Dec 2026 · 4.0 GPA",
-  ],
-  [
-    "M.S. in Computer Science",
-    "Western Governors University",
-    "Mar 2026",
-    "Artificial Intelligence and Machine Learning",
-  ],
-  ["B.S. in Computer Science", "Western Governors University", "Apr 2025"],
-];
+
 ---
 <Page skip="#intro">
   <main>
@@ -59,13 +47,12 @@ const degrees = [
       <div>
         <h2>About me</h2>
         <div class="location"><MapPin size={16}/> Rodeo, California</div>
-        <p>I like working on the details that make software easier to use. Sometimes that means helping a developer catch a mistake in their editor. Other times it means making sure a paused download can pick up where it left off.</p>
-        <p>Most of my work is on the JVM. My graduate studies also took me into machine learning and data analytics.</p>
+        {biography.map((paragraph) => <p>{paragraph}</p>)}
         <a class="ext" href={cv}
           download>Download résumé <Download size={17}/></a>
       </div>
-      <div><h3>Education</h3>{degrees.map(([title,school,date,specialization])=><div class="degree"><strong>{title}</strong><span>{school}</span>{specialization&&<span>{specialization}</span>}<small>{date}</small></div>)}
-<h3>Certifications</h3><ul><li>AWS Certified Machine Learning – Specialty</li><li>ITIL 4 Foundation</li><li>Linux Essentials · Linux Professional Institute</li></ul></div>
+      <div><h3 id="education">Education</h3>{degrees.map(([title,school,date,specialization])=><div class="degree"><strong>{title}</strong><span>{school}</span>{specialization&&<span>{specialization}</span>}<small>{date}</small></div>)}
+<h3 id="certifications">Certifications</h3><ul>{certifications.map((name) => <li>{name}</li>)}</ul></div>
     </section>
     <section id="contact" class="wrap"><h2>Get in touch</h2>
 <p>I’m open to software engineering roles, especially backend and JVM development.</p>

@@ -7,6 +7,7 @@
     "lint": "deno lint src",
     "preview": "astro preview",
     "test": "node scripts/run-tests.mjs",
+    "benchmark:search": "node scripts/benchmark-search.mjs",
     "audit": "node scripts/audit.mjs"
   }
 }

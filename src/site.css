@@ -171,6 +171,9 @@ header {
 .topnav {
   gap: 23px;
 }
+@media (scripting: none) {
+  #search-open { display: none; }
+}
 nav {
   display: flex;
   gap: 36px;
@@ -191,7 +194,7 @@ nav a:hover {
   width: 22px;
   height: 22px;
 }
-#theme {
+#search-open {
   border-left: 1px solid var(--line);
   width: 52px;
   padding-left: 20px;
@@ -542,7 +545,7 @@ footer {
   nav a {
     padding: 10px;
   }
-  #theme {
+  #search-open {
     padding: 0;
     width: 32px;
     border: 0;
@@ -1669,7 +1672,7 @@ footer a:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-#theme {
+#search-open {
   min-height: 32px;
 }
 .filters button[aria-pressed=true] {

@@ -1,5 +1,5 @@
 ---
-import { Check, Download, Menu, Monitor, Moon, Sun, X } from "lucide-react";
+import { Check, Download, Menu, Monitor, Moon, Search, Sun, X } from "lucide-react";
 import { asset, homeHref } from "../links";
 const links = ["Projects", "About", "Contact"];
 const themes = [
@@ -16,6 +16,11 @@ const cv = asset("Nikan-Radan-Resume.pdf");
   <div class="flex items-center topnav">
     <nav id="nav"
       aria-label="Main">{links.map(l=><a href={home+'#'+l.toLowerCase()}>{l}</a>)}</nav>
+    <button id="search-open" class="icon" type="button" aria-label="Search portfolio"
+      aria-haspopup="dialog" aria-controls="portfolio-search" aria-keyshortcuts="Control+k Meta+k"
+      title="Search portfolio (Ctrl + K or ⌘ K)">
+      <Search aria-hidden="true" />
+    </button>
     <div class="relative">
       <button id="theme" class="icon" aria-label="Choose theme"
         aria-controls="themes"

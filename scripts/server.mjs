@@ -39,6 +39,7 @@ export async function serve() {
         html: "text/html; charset=utf-8",
         css: "text/css",
         js: "text/javascript",
+        json: "application/json",
         svg: "image/svg+xml",
         png: "image/png",
         webp: "image/webp",
@@ -53,7 +54,7 @@ export async function serve() {
     );
     let data = readFileSync(file);
     if (
-      ["html", "css", "js", "svg", "xml"].includes(type) &&
+      ["html", "css", "js", "svg", "xml", "json"].includes(type) &&
       req.headers["accept-encoding"]?.includes("gzip")
     ) {
       data = gzipSync(data);

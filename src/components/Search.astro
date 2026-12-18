@@ -1,0 +1,225 @@
+---
+import { ArrowUpRight, CornerDownLeft, Search, X } from "lucide-react";
+import { asset } from "../links";
+import { searchHash } from "../search/data";
+---
+<dialog id="portfolio-search" aria-label="Search portfolio" data-src={asset(`search/${searchHash}.json`)}>
+  <div class="search-field">
+    <Search size={21} aria-hidden="true" />
+    <input type="text" role="combobox" aria-label="Search portfolio" autocomplete="off"
+      autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="100"
+      placeholder="Search the portfolio…" aria-autocomplete="list"
+      aria-controls="search-results" aria-expanded="true" />
+    <button type="button" aria-label="Close search"><X size={19} aria-hidden="true" /></button>
+  </div>
+  <div class="search-info">
+    <span role="status" aria-live="polite">Loading search…</span>
+    <button type="button" hidden>Retry</button>
+  </div>
+  <div id="search-results" role="listbox" aria-label="Search results"></div>
+  <template>
+    <a role="option" tabindex="-1" aria-selected="false">
+      <span>
+        <span class="result-label"></span>
+        <span class="result-context"></span>
+      </span>
+      <ArrowUpRight size={17} aria-hidden="true" />
+    </a>
+  </template>
+  <div class="search-help" aria-hidden="true">
+    <kbd>↑</kbd><kbd>↓</kbd> Navigate
+    <kbd><CornerDownLeft size={13} /></kbd> Open
+    <kbd>Esc</kbd> Close
+  </div>
+</dialog>
+
+<script>
+  const launch = document.querySelector<HTMLButtonElement>("#search-open")!;
+  const dialog = document.querySelector<HTMLDialogElement>("#portfolio-search")!;
+  const input = dialog.querySelector("input")!;
+  const status = dialog.querySelector<HTMLElement>('[role="status"]')!;
+  const retry = dialog.querySelector<HTMLButtonElement>(".search-info button")!;
+  let ready: Promise<void> | undefined;
+
+  async function load() {
+    retry.hidden = true;
+    status.textContent = "Loading search…";
+    try {
+      const [{ setupSearch }, data] = await Promise.all([
+        import("../search/engine"),
+        fetch(dialog.dataset.src!).then((response) => {
+          if (!response.ok) throw new Error("Search data unavailable");
+          return response.json();
+        }),
+      ]);
+      setupSearch(dialog, data);
+    } catch {
+      ready = undefined;
+      status.textContent = "Couldn’t load search. Check your connection.";
+      retry.hidden = false;
+    }
+  }
+
+  function openSearch() {
+    if (!dialog.open) dialog.showModal();
+    input.focus();
+    input.select();
+    ready ??= load();
+  }
+
+  launch.addEventListener("click", openSearch);
+  retry.addEventListener("click", openSearch);
+  dialog.querySelector(".search-field button")!.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey ||
+        event.key.toLowerCase() !== "k" || event.isComposing) return;
+    if (!dialog.open && document.querySelector("dialog[open]")) return;
+    event.preventDefault();
+    if (!event.repeat) openSearch();
+  });
+</script>
+
+<style>
+  dialog {
+    margin: max(12px, 13dvh) auto auto;
+    width: min(580px, 94vw);
+    max-width: 96vw;
+    max-height: min(74dvh, 640px);
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: 0 26px 100px #07051e45;
+  }
+  dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  dialog::backdrop {
+    background: rgb(6 5 20 / .58);
+    backdrop-filter: blur(5px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    dialog[open] { animation: reveal .16s ease-out; }
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(-8px); }
+    }
+  }
+  .search-field, .search-info, .search-help {
+    display: flex;
+    align-items: center;
+    flex: none;
+    padding-inline: 20px;
+  }
+  .search-field {
+    gap: 13px;
+    padding-block: 14px;
+    color: var(--accent);
+    border-bottom: 1px solid var(--line);
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    font-size: 17px;
+    line-height: 2;
+    color: var(--ink);
+    caret-color: var(--accent);
+    outline: none;
+  }
+  input::placeholder { color: var(--muted); }
+  .search-field:focus-within { border-color: var(--accent); }
+  .search-field button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--muted);
+  }
+  .search-field button:hover { background: var(--line); }
+  .search-info {
+    padding-block: 13px 7px;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .search-info button { color: var(--accent); min-height: 32px; }
+  #search-results {
+    padding: 0 9px 10px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  #search-results a {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 17px;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 10px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  #search-results [aria-selected=true] {
+    background: color-mix(in srgb, var(--accent) 13%, var(--panel));
+    color: var(--accent);
+  }
+  .result-label {
+    display: block;
+    color: var(--ink);
+    font-weight: 630;
+    font-size: 15px;
+    overflow-wrap: anywhere;
+  }
+  .result-context {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    margin-top: 2px;
+  }
+  #search-results :global(mark) {
+    color: var(--accent);
+    background: transparent;
+    font-weight: 700;
+  }
+  .search-help {
+    border-top: 1px solid var(--line);
+    padding-block: 12px;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  kbd {
+    min-width: 22px;
+    height: 22px;
+    padding-inline: 4px;
+    display: grid;
+    place-items: center;
+    font: inherit;
+    font-weight: 600;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+  }
+  kbd:nth-child(n+3) { margin-left: 10px; }
+  @media (max-width: 560px), (max-height: 540px) {
+    dialog { margin-top: 4dvh; max-height: 90dvh; border-radius: 14px; }
+    .search-field { gap: 8px; padding: 10px 12px; }
+    input { font-size: 16px; }
+    .search-info { padding: 10px 15px 6px; }
+    .search-help { display: none; }
+  }
+  @media (forced-colors: active) {
+    #search-results [aria-selected=true] { outline: 2px solid Highlight; outline-offset: -3px; }
+    input:focus { outline: 2px solid Highlight; }
+  }
+</style>

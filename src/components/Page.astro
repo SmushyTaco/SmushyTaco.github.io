@@ -4,6 +4,7 @@ import "@fontsource-variable/manrope/index.css";
 import "../site.css";
 import { ArrowUp } from "lucide-react";
 import { github, linkedin } from "../projects";
+import Search from "./Search.astro";
 import Metadata from "./Metadata.astro";
 import type { Project } from "../projects";
 interface Props {
@@ -31,6 +32,7 @@ const { skip, ...metadata } = Astro.props;
   <body>
     <a class="skip" href={skip}>Skip to content</a>
     <slot />
+    <Search />
     <footer
       class="wrap flex items-center justify-between"><span>© {new Date().getFullYear()} Nikan Radan</span>
 <div class="flex items-center gap-5"><a href={github}>GitHub</a><a href={linkedin}>LinkedIn</a><a href="#home" aria-label="Top of page" class="to-top"><ArrowUp size={19}/></a></div></footer>

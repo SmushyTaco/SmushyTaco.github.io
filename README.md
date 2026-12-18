@@ -22,6 +22,14 @@ deno task build
 deno task preview
 ```
 
+## Portfolio search
+
+Open the search dialog from the header or press Ctrl+K (⌘K on macOS). Arrow keys select a result, Enter opens it and Escape closes the dialog. A blank query lists projects. Two or more characters search across projects, technologies, technical sections and profile information. The list shows up to ten matches.
+
+Astro builds a compact JSON file from `src/search/data.ts` and puts a hash of its contents in the URL. The data and Fuse.js load in parallel when the dialog first opens. Search queries stay in the browser. The page reuses its Fuse instance until navigation. The data contains descriptions, technology names, captions and explanations. Code samples and HTML are excluded.
+
+Run `deno task benchmark:search` with Chrome installed to compare runtime indexing against loading the same documents with a serialized `Fuse.createIndex()` index. Set `PORTFOLIO_BROWSER=chromium` to use Playwright Chromium. The benchmark alternates the two modes over eight fresh browser contexts each, checks result parity and reports medians for local and throttled runs. The throttled run uses 4× CPU slowdown, 80 ms latency and 1.6 Mbps download bandwidth. First-result time includes parallel module and data loading, JSON parsing, index setup and a first query. It excludes rendering. Heap deltas are approximate. Runtime indexing keeps the transfer smaller and was faster on the throttled profile.
+
 ## Portfolio image optimization
 
 Production builds use [RasterRank](https://github.com/SmushyTaco/RasterRank) through `@rasterrank/core/astro`. The `exhaustive` preset compares lossless WebP, AVIF, JPEG XL and PNG encodings by file size. The `compatible` output orders verified alternatives from smallest to largest in a `<picture>` and keeps a PNG fallback for each PNG input. The zoom viewer reuses the browser's selected image. SVG artwork, social preview PNGs and icons stay separate.
