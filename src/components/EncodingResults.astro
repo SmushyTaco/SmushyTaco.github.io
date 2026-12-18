@@ -71,6 +71,13 @@ const preview = import.meta.env.DEV
       menu.scrollTop = active.offsetTop - (menu.clientHeight - active.offsetHeight) / 2;
       active.focus({ preventScroll: true });
     }
+    // WebKit can focus <main> on mousedown and dismiss the menu before
+    // the tapped button gets its click. Preserve focus without blocking swipes.
+    picker.addEventListener("mousedown", (event) => {
+      if (!menu.hidden && event.button === 0 && (event.target as Element).closest("button")) {
+        event.preventDefault();
+      }
+    });
     trigger.addEventListener("click", () => toggle(!!menu.hidden));
     options.forEach((option, i) => option.addEventListener("click", () => {
       options[selected]!.setAttribute("aria-pressed", "false");

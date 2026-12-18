@@ -301,6 +301,41 @@ async function testSettings() {
   await context.close();
 }
 
+async function testTouchPicker() {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  });
+  const page = await context.newPage();
+  attach(page);
+  await page.goto(origin + "/projects/rasterrank/");
+  const chart = page.locator(".encodings");
+  const trigger = chart.locator(".trigger");
+  const options = chart.locator(".popup button");
+  // Model WebKit's default focus transfer to the nearest focusable ancestor
+  // on a button tap. Chromium normally focuses the button itself.
+  await chart.locator(".picker").evaluate((picker) => {
+    picker.addEventListener("mousedown", (event) => {
+      if (!event.defaultPrevented) picker.closest("main").focus({ preventScroll: true });
+    });
+  });
+  await chart.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  for (const style of ["skeuomorphic", "flat"]) {
+    await page.evaluate((value) => document.documentElement.dataset.style = value, style);
+    for (const index of [1, 0]) {
+      await trigger.tap();
+      const option = options.nth(index);
+      await option.tap();
+      assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+      assert.equal(await trigger.innerText(), await option.textContent());
+      assert.ok(await chart.locator("[data-result]").nth(index).isVisible());
+    }
+    await trigger.tap();
+    await trigger.tap();
+    assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+  }
+  await context.close();
+}
+
 async function testSearch() {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 840 }, colorScheme: "light", reducedMotion: "reduce",
@@ -481,6 +516,7 @@ try {
   testPalettes();
   await testSettings();
   await testSearch();
+  await testTouchPicker();
   assert.ok(pages.includes("/projects/rasterrank/"));
   for (const colorScheme of ["light", "dark"]) {
     const ctx = await browser.newContext({

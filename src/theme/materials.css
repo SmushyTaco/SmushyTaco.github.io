@@ -229,7 +229,7 @@
     #portfolio-search #search-results [aria-selected=true] {
       background: linear-gradient(#ffffff0d,transparent 55%,#00000007),
         color-mix(in srgb,var(--panel),var(--accent) 11%);
-      box-shadow: inset 3px 0 var(--accent),var(--key),0 0 0 1px var(--accent-glow);
+      box-shadow: var(--key),0 0 0 1px var(--accent-glow);
     }
 
     /* One continuous frame surrounds both the artwork and the text. */
