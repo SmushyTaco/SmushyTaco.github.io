@@ -301,6 +301,128 @@ async function testSettings() {
   await context.close();
 }
 
+async function testProjectFilters() {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 880 }, reducedMotion: "reduce" });
+  const page = await context.newPage();
+  attach(page);
+  await page.goto(origin + "/#projects");
+  const tech = page.locator("#technology");
+  const picker = page.locator("#technology-menu");
+  const search = picker.getByRole("searchbox");
+  const check = (name) => picker.getByRole("checkbox", { name, exact: true });
+  const titles = page.locator(".project h3 a");
+  const category = (name) => page.getByRole("button", { name, exact: true });
+  const badge = (name) => page.locator(`.project [data-technology="${name}"]:visible`).first();
+  const all = await titles.allTextContents();
+  const pressed = () => page.locator('[data-filter][aria-pressed=true]').allTextContents();
+
+  await category("Applications").click();
+  await category("Libraries").press("Space");
+  assert.deepEqual(await pressed(), ["Applications", "Libraries"]);
+  assert.deepEqual(await titles.allTextContents(), [
+    "RasterRank", "APK Shelf", "Event Library", "Embedded Postgres", "Car Shop",
+  ]);
+  assert.deepEqual(new URL(page.url()).searchParams.getAll("category"), ["Applications", "Libraries"]);
+  await page.reload();
+  assert.deepEqual(await pressed(), ["Applications", "Libraries"]);
+  await category("Gradle plugins").click();
+  assert.deepEqual(await titles.allTextContents(), all);
+  await category("Applications").click();
+  assert.deepEqual(await pressed(), ["Libraries", "Gradle plugins"]);
+  await category("All").click();
+  assert.deepEqual(await pressed(), ["All"]);
+  assert.equal(new URL(page.url()).searchParams.has("category"), false);
+
+  await badge("Kotlin").focus();
+  await page.keyboard.press("Enter");
+  assert.equal(await tech.innerText(), "Technologies (1)");
+  assert.equal(await titles.count(), 5);
+  assert.equal(await badge("Kotlin").getAttribute("aria-pressed"), "true");
+  await category("Libraries").click();
+  assert.deepEqual(await titles.allTextContents(), ["Event Library"]);
+  await category("Applications").click();
+  await page.reload();
+  assert.deepEqual(await titles.allTextContents(), ["APK Shelf", "Event Library"]);
+  await category("Applications").click();
+  assert.deepEqual(await titles.allTextContents(), ["Event Library"]);
+  await category("Clear all technologies").click();
+  assert.equal(await titles.count(), 3);
+  await tech.click();
+  await search.fill("C++");
+  await check("C++").click();
+  await picker.getByRole("button", { name: "Done" }).click();
+  assert.deepEqual(await titles.allTextContents(), ["RasterRank"]);
+  assert.equal(new URL(page.url()).searchParams.get("technology"), "C++");
+  await category("Applications").click();
+  assert.deepEqual(await titles.allTextContents(), ["RasterRank"]);
+  await category("Libraries").click();
+  assert.equal(await titles.count(), 0);
+  await category("Clear filters").click();
+  assert.deepEqual(await titles.allTextContents(), all);
+
+  // Match technologies beyond the three featured tags, then toggle the extra badge off.
+  await tech.click();
+  await search.fill("postGREsql");
+  assert.equal(await picker.getByRole("checkbox").count(), 1);
+  await check("PostgreSQL").check();
+  await search.fill("no such technology");
+  assert.ok(await picker.getByText("No technologies found").isVisible());
+  await search.fill("java");
+  await search.press("ArrowDown");
+  await page.keyboard.press("Space");
+  assert.ok(await check("Java").isChecked());
+  assert.deepEqual(new URL(page.url()).searchParams.getAll("technology"), ["PostgreSQL", "Java"]);
+  assert.ok(await picker.isVisible());
+  await search.fill("spring");
+  await search.press("Enter");
+  assert.equal(await search.inputValue(), "");
+  assert.deepEqual(await titles.allTextContents(), ["Car Shop"]);
+  const any = picker.getByRole("radio", { name: "Match any" });
+  const every = picker.getByRole("radio", { name: "Match all" });
+  assert.ok(await every.isChecked());
+  await any.check();
+  assert.deepEqual(await titles.allTextContents(), ["Embedded Postgres", "Car Shop"]);
+  assert.equal(new URL(page.url()).searchParams.get("match"), "any");
+  await page.reload();
+  assert.deepEqual(await titles.allTextContents(), ["Embedded Postgres", "Car Shop"]);
+  await category("Libraries").click();
+  assert.deepEqual(await titles.allTextContents(), ["Embedded Postgres"]);
+  await category("Applications").click();
+  assert.deepEqual(await titles.allTextContents(), ["Embedded Postgres", "Car Shop"]);
+  await category("Libraries").click();
+  await category("Applications").click();
+  assert.deepEqual(await pressed(), ["All"]);
+  assert.deepEqual(await titles.allTextContents(), ["Embedded Postgres", "Car Shop"]);
+  await tech.click();
+  assert.ok(await any.isChecked());
+  await any.focus();
+  await page.keyboard.press("ArrowLeft");
+  assert.ok(await every.isChecked());
+  assert.deepEqual(await titles.allTextContents(), ["Car Shop"]);
+  assert.equal(new URL(page.url()).searchParams.has("match"), false);
+  await scan(page, "technology dropdown");
+  await page.keyboard.press("Escape");
+  await picker.waitFor({ state: "hidden" });
+  await page.reload();
+  assert.deepEqual(await titles.allTextContents(), ["Car Shop"]);
+  await category("Remove Spring Boot").click();
+  await badge("Java").click();
+  assert.deepEqual(await titles.allTextContents(), ["Embedded Postgres", "Car Shop"]);
+  await page.locator(".project").last().getByRole("button", { name: "Filter by PostgreSQL" }).click();
+  assert.deepEqual(await titles.allTextContents(), all);
+  await page.locator(".project").first().click({ position: { x: 48, y: 48 } });
+  await page.waitForURL(origin + "/projects/rasterrank/");
+  await page.locator(".stack a").filter({ hasText: "GitHub Actions" }).click();
+  await page.waitForURL(/technology=GitHub(%20|\+)Actions#projects/);
+  assert.deepEqual(await titles.allTextContents(), all.filter((name) => name !== "Car Shop"));
+  await page.goto(origin + "/?technology=JVM#projects");
+  assert.deepEqual(await titles.allTextContents(), all.filter((name) => name !== "RasterRank"));
+  await badge("Gradle").click();
+  assert.equal(await titles.count(), 7);
+  await scan(page, "filtered projects");
+  await context.close();
+}
+
 async function testTouchPicker() {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
@@ -370,7 +492,7 @@ async function testSearch() {
   assert.equal(await results.count(), pages.length - 1);
   assert.deepEqual(await dialog.locator(".result-context").allTextContents(),
     await page.locator(".project .tags").evaluateAll((groups) =>
-      groups.map((group) => Array.from(group.children, (tag) => tag.textContent).join(" · "))));
+      groups.map((group) => Array.from(group.querySelectorAll("button:not([hidden])"), (tag) => tag.textContent).join(" · "))));
   assert.ok(await field.evaluate((input) => input === document.activeElement));
   await page.keyboard.press("ArrowUp");
   assert.equal(await results.last().getAttribute("aria-selected"), "true");
@@ -517,6 +639,7 @@ try {
   await testSettings();
   await testSearch();
   await testTouchPicker();
+  await testProjectFilters();
   assert.ok(pages.includes("/projects/rasterrank/"));
   for (const colorScheme of ["light", "dark"]) {
     const ctx = await browser.newContext({

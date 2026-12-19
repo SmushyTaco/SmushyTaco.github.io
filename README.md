@@ -30,6 +30,14 @@ Interface style is independent of appearance and color. Flat is the default. Ske
 
 The original colors in `src/theme/palette.ts` supply both the static design and the editor. The editor rotates each hue by the change from lavender in OKLCH, scales chroma toward grayscale for neutral selections and adjusts lightness for contrast after conversion to sRGB. The browser saves both palettes locally under `palette-v2` for restoration before paint. Older settings retain the selected RGB value and regenerate the colors once.
 
+## Project filters
+
+Select one or more project types to include projects from any of those types. Select a type again to remove it. **All** resets only the project types.
+
+Use the searchable dropdown or select badges on cards to combine technologies. **Match all** (default) requires every checked technology. **Match any** requires at least one. Both modes respect the selected project types. Remove individual technologies using the chips above the grid, or choose **Clear all** to keep only the project types. The URL preserves selections, for example `/?technology=Java&technology=Kotlin&match=any&category=Applications&category=Libraries#projects`.
+
+The dropdown combines each project's featured tags in `src/projects.ts` with its full stack in `src/studies.ts`. Equivalent labels are grouped in `src/technologies.ts`. On project pages, the **Built with** badges link to matching projects. On small screens, expand **On this page** to see them.
+
 ## Portfolio search
 
 Open the search dialog from the header or press Ctrl+K (⌘K on macOS). Arrow keys select a result, Enter opens it and Escape closes the dialog. A blank query lists projects. Two or more characters search across projects, technologies, technical sections and profile information. The list shows up to ten matches.

@@ -64,7 +64,7 @@
       .topnav > .icon::before { inset: 2px 0; }
     }
 
-    .resume, .filters button, .to-top, #copy, #themes .settings-head button,
+    .resume, .filters button, #technology, .to-top, #copy, #themes .settings-head button,
     #portfolio-search .search-field button, .viewer-bar button,
     .story .encodings .picker .trigger, .story .snippet .copy-code {
       background: var(--metal);
@@ -109,7 +109,7 @@
     }
 
     /* Settings and search share the same satin shell and recessed tracks. */
-    #themes, #portfolio-search, .popup, .topnav nav.opened, .viewer {
+    #themes, #portfolio-search, #technology-menu, .popup, .topnav nav.opened, .viewer {
       background: var(--satin);
       border-color: var(--edge-shadow);
       box-shadow: var(--lip), inset 0 0 0 3px var(--edge-highlight),
@@ -118,11 +118,11 @@
     #themes .settings-head, #themes legend, #themes .color-head label {
       text-shadow: 0 1px 1px var(--bg);
     }
-    #themes .modes {
+    #themes .modes, .technology-match {
       background: var(--surface-recessed);
       box-shadow: var(--well);
     }
-    #themes .modes label:has(:checked) {
+    #themes .modes label:has(:checked), .technology-match label:has(:checked) {
       background: var(--metal);
       color: var(--accent);
       box-shadow: var(--key),0 0 0 1px var(--ambient-shadow);
@@ -270,10 +270,31 @@
     }
     .emblem .drawing { display: none; }
     .emblem .relief { display: inline; }
-    .tags span {
+    .technology:has(.technology-list :checked, :popover-open) #technology, #technology:hover {
+      border-color: var(--accent);
+    }
+    .technology:has(:popover-open) #technology, .technology-search {
+      background: var(--surface-recessed);
+      box-shadow: var(--well);
+    }
+    .technology-list label:has(:checked), #active-technologies [data-remove] {
+      background: var(--surface-recessed);
+      box-shadow: var(--well);
+    }
+    .technology-footer button:last-child {
+      background: linear-gradient(var(--accent-highlight),var(--cta));
+      box-shadow: var(--lip),0 2px var(--accent-shadow),0 3px 3px var(--contact-shadow);
+    }
+    .tags :is(button,a) {
       color: var(--ink);
       background: var(--metal);
       box-shadow: var(--key);
+    }
+    .tags :is(button,a):hover { color: var(--accent); box-shadow: var(--key),0 0 0 1px var(--accent); }
+    .tags button[aria-pressed=true] {
+      color: var(--accent);
+      background: var(--surface-recessed);
+      box-shadow: inset 0 0 0 1px var(--accent),var(--well);
     }
     .syntax-lang, .story section p code {
       box-shadow: var(--lip),0 0 0 1px var(--ambient-shadow),0 1px 2px var(--ambient-shadow);

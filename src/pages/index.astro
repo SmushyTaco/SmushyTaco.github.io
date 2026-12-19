@@ -59,47 +59,6 @@ const cv = base + "/Nikan-Radan-Resume.pdf";
 <div class="flex items-center gap-3"><a class="ext" href={'mailto:'+email}>{email}<ArrowUpRight/></a><button aria-label="Copy email address" class="icon" id="copy"><Copy size={18}/></button></div><span role="status" id="status"></span></section>
   </main>
   <script>
-  // Render every link in the static HTML. Filtering needs no client React runtime.
-  const grid = document.getElementById("project-grid")!;
-  const cards = Array.from(
-    grid.querySelectorAll<HTMLAnchorElement>("[data-category]"),
-  );
-  const filters = document.querySelectorAll<HTMLButtonElement>("[data-filter]");
-  const motion = matchMedia("(prefers-reduced-motion: no-preference)");
-  filters.forEach((button) =>
-    button.addEventListener("click", () => {
-      if (button.getAttribute("aria-pressed") === "true") return;
-      const before = new Map(
-        [...grid.children].map((card) => [card, card.getBoundingClientRect()]),
-      );
-      const category = button.dataset.filter;
-      filters.forEach((el) =>
-        el.setAttribute("aria-pressed", String(el === button))
-      );
-      const visible = cards.filter((card) =>
-        category === "All" || card.dataset.category === category
-      );
-      grid.classList.toggle("showcase", category === "All");
-      grid.replaceChildren(...visible);
-      document.getElementById("project-count")!.textContent = visible.length +
-        " projects shown";
-      if (motion.matches) {
-        for (const card of visible) {
-          const old = before.get(card), next = card.getBoundingClientRect();
-          const frame = old
-            ? {
-              transform: `translate(${old.left - next.left}px,${
-                old.top - next.top
-              }px)`,
-            }
-            : { opacity: 0 };
-          card.animate([frame, { transform: "none", opacity: 1 }], {
-            duration: 260,
-            easing: "ease-out",
-          });
-        }
-      }
-    })
-  );
+    import "../project-filters";
   </script>
 </Page>
