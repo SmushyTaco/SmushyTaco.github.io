@@ -34,7 +34,9 @@ Choose **Copy theme link** in Settings to share the current page, section and pr
 
 ## Reading progress
 
-Each project page shows an accent bar at the top and a percentage in **On this page**. Progress starts at the top of the page and reaches 100% when the bottom of the article is visible. The indicator adjusts when content expands or the viewport changes.
+In **Settings → Reading indicator**, **Auto** places the bar at the top on desktop and in the left margin on narrow screens (900 px or less) and touch devices with a coarse pointer and no hover. Choose **Top**, **Bottom**, **Left** or **Right** to pin the bar to an edge. **Off** hides both the bar and the percentage in **On this page**. This preference stays on the device and is independent of shared theme links. **Restore defaults** returns it to Auto.
+
+Progress starts at the top of the page and reaches 100% when the bottom of the article is visible. The indicator adjusts when content expands or the viewport changes.
 
 ## Project filters
 

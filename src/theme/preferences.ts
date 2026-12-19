@@ -4,6 +4,36 @@ const modes = panel.querySelectorAll<HTMLInputElement>("[name=appearance]");
 const styles = panel.querySelectorAll<HTMLInputElement>("[name=interface-style]");
 const system = matchMedia("(prefers-color-scheme: light)");
 
+// The reading position is device-specific and independent of shared theme links.
+const indicators = Array.from(panel.querySelectorAll<HTMLInputElement>("[name=reading-indicator]"));
+const mobile = matchMedia("(max-width: 900px), (hover: none) and (pointer: coarse)");
+function positionIndicator() {
+  const position = indicators.find((input) => input.checked)!.value;
+  root.dataset.reading = position === "auto" ? (mobile.matches ? "left" : "top") : position;
+}
+function restoreIndicator() {
+  let saved = null;
+  try { saved = localStorage.getItem("reading-indicator"); } catch { /* Use Auto. */ }
+  const selected = indicators.find((input) => input.value === saved) ?? indicators[0]!;
+  selected.checked = true;
+  positionIndicator();
+}
+function setIndicator(position: string) {
+  const selected = indicators.find((input) => input.value === position)!;
+  selected.checked = true;
+  positionIndicator();
+  try {
+    if (position === "auto") localStorage.removeItem("reading-indicator");
+    else localStorage.setItem("reading-indicator", position);
+  } catch { /* Keep the selection on this page. */ }
+}
+restoreIndicator();
+mobile.addEventListener("change", positionIndicator);
+for (const radio of indicators) radio.addEventListener("change", () => setIndicator(radio.value));
+globalThis.addEventListener("pageshow", (event) => {
+  if (event.persisted) restoreIndicator();
+});
+
 function syncMode() {
   const mode = root.dataset.theme;
   const light = mode === "light" || (mode === "system" && system.matches);
@@ -72,6 +102,7 @@ function loadEditor() {
     setup(panel, syncMode, () => {
       if (!panel.querySelector<HTMLInputElement>('[value="flat"]')!.checked) setStyle("flat");
       setMode("system");
+      setIndicator("auto");
     }, storeAppearance);
     panel.querySelector<HTMLFieldSetElement>(".color-controls")!.disabled = false;
     panel.querySelector<HTMLButtonElement>("#reset-colors")!.disabled = false;

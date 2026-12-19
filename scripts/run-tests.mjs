@@ -382,7 +382,14 @@ async function testReadingProgress() {
     await page.evaluate(() => scrollTo(0, (document.querySelector("article").getBoundingClientRect().bottom - innerHeight) / 2));
     await page.waitForFunction(() => Math.abs(parseInt(document.querySelector("#reading-percent").textContent) - 50) <= 1);
     const halfway = Number(await bar.getAttribute("aria-valuenow"));
-    assert.ok(await bar.evaluate((el) => Math.abs(el.getBoundingClientRect().width / innerWidth - .5) < .01));
+    await page.waitForFunction((small) => {
+      const track = document.querySelector("#reading-track").getBoundingClientRect();
+      const fill = document.querySelector("#reading-progress").getBoundingClientRect();
+      const article = document.querySelector("article").getBoundingClientRect();
+      return small
+        ? track.right < article.left && track.width === 3 && Math.abs(fill.height / track.height - .5) < .01
+        : track.top === 0 && track.height === 3 && Math.abs(fill.width / innerWidth - .5) < .01;
+    }, width === 390);
     await page.locator(".source-index").evaluate((details) => details.open = true);
     await page.waitForFunction((value) => parseInt(document.querySelector("#reading-percent").textContent) < value, halfway);
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
@@ -391,6 +398,38 @@ async function testReadingProgress() {
     assert.equal(await page.locator(".contents [aria-current]").getAttribute("href"), "#resources");
     await page.locator(".source-index").evaluate((details) => details.open = false);
   }
+
+  await page.click("#theme");
+  const option = (name) => page.getByRole("group", { name: "Reading indicator" }).getByRole("radio", { name });
+  const track = page.locator("#reading-track");
+  assert.ok(await option("Auto").isChecked());
+  for (const side of ["Top", "Bottom", "Left", "Right"]) {
+    await option(side).check();
+    const bounds = await track.boundingBox();
+    if (side === "Top" || side === "Bottom") {
+      assert.equal(bounds.width, 390);
+      assert.equal(bounds.y, side === "Top" ? 0 : 810 - bounds.height);
+    } else {
+      assert.equal(bounds.width, 3);
+      assert.ok(side === "Left" ? bounds.x < 20 : bounds.x > 370);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 810 });
+  await page.goto(origin + "/projects/car-shop/?theme=dark-skeuomorphic-FF7057");
+  assert.ok((await track.boundingBox()).x > 1250);
+  await page.click("#theme");
+  assert.ok(await option("Right").isChecked());
+  await option("Off").check();
+  await page.reload();
+  assert.ok(await track.isHidden());
+  assert.ok(await page.locator("#reading-percent").isHidden());
+  assert.equal(await bar.count(), 0);
+  await page.click("#theme");
+  assert.ok(await option("Off").isChecked());
+  await page.click("#reset-colors");
+  assert.ok(await option("Auto").isChecked());
+  assert.equal(await page.evaluate(() => localStorage.getItem("reading-indicator")), null);
+  assert.equal((await track.boundingBox()).width, 1280);
   await context.close();
 }
 

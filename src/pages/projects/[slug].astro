@@ -38,7 +38,9 @@ const list = homeHref + "#projects";
 <div id="home" class="case" style={`--illustration:var(--${project.icon})`}>
   <Header inside />
   <main class="wrap" id="content" tabindex="-1">
-    <div id="reading-progress" role="progressbar" aria-label="Reading progress" aria-valuenow="0"></div>
+    <div id="reading-track">
+      <div id="reading-progress" role="progressbar" aria-label="Reading progress" aria-valuenow="0"></div>
+    </div>
     <a class="back" href={list}><ArrowLeft size={17}/>All projects</a>
     <div class="case-head">
       <div>
@@ -180,7 +182,7 @@ const list = homeHref + "#projects";
     const active = progress === 1 ? targets.length - 1
       : Math.max(0, targets.findLastIndex((s) => s.getBoundingClientRect().top <= innerHeight * .3));
 
-    meter.style.transform = `scaleX(${progress})`;
+    meter.style.setProperty("--progress", String(progress));
     if (value !== previous) {
       meter.setAttribute("aria-valuenow", String(value));
       percent.textContent = value + "%";

@@ -224,6 +224,13 @@
       background: linear-gradient(var(--accent-highlight),var(--accent) 55%,var(--accent-shadow));
       box-shadow: 0 1px 3px var(--ambient-shadow);
     }
+    &:is([data-reading=left],[data-reading=right]) #reading-track {
+      background: var(--surface-recessed);
+      box-shadow: var(--well);
+    }
+    &:is([data-reading=left],[data-reading=right]) #reading-progress {
+      background: linear-gradient(90deg,var(--accent-highlight),var(--accent) 55%,var(--accent-shadow));
+    }
     .story .encodings .popup button[aria-pressed=true] {
       color: var(--ink);
       background: var(--surface-recessed);

@@ -1,5 +1,8 @@
 ---
-import { Box, Check, Link2, Monitor, Moon, RotateCcw, Square, Sun, X } from "lucide-react";
+import {
+  Box, Check, CircleOff, Link2, Monitor, MonitorSmartphone, Moon,
+  PanelBottom, PanelLeft, PanelRight, PanelTop, RotateCcw, Square, Sun, X,
+} from "lucide-react";
 import { contrast, defaultColor } from "../theme/palette";
 const modes = [
   { name: "System", Icon: Monitor },
@@ -9,6 +12,14 @@ const modes = [
 const styles = [
   { name: "Flat", Icon: Square },
   { name: "Skeuomorphic", Icon: Box },
+];
+const indicators = [
+  { name: "Auto", Icon: MonitorSmartphone },
+  { name: "Top", Icon: PanelTop },
+  { name: "Bottom", Icon: PanelBottom },
+  { name: "Left", Icon: PanelLeft },
+  { name: "Right", Icon: PanelRight },
+  { name: "Off", Icon: CircleOff },
 ];
 const presets = [
   ["Lavender", defaultColor], ["Blue", "#5085FF"], ["Cyan", "#16BED4"],
@@ -56,6 +67,17 @@ const channels = ["Red", "Green", "Blue"];
       {styles.map(({ name, Icon }) =>
         <label>
           <input type="radio" name="interface-style" value={name.toLowerCase()} checked={name === "Flat"}/>
+          <Icon size={16} aria-hidden="true"/>{name}
+        </label>
+      )}
+    </div>
+  </fieldset>
+  <fieldset class="indicator">
+    <legend>Reading indicator</legend>
+    <div class="modes">
+      {indicators.map(({ name, Icon }) =>
+        <label title={name === "Auto" ? "Top on desktop, left on mobile" : undefined}>
+          <input type="radio" name="reading-indicator" value={name.toLowerCase()} checked={name === "Auto"}/>
           <Icon size={16} aria-hidden="true"/>{name}
         </label>
       )}
@@ -197,7 +219,8 @@ const channels = ["Red", "Green", "Blue"];
     background: color-mix(in srgb,var(--ink) 6%,var(--panel));
     gap: 2px;
   }
-  .styles { margin-top: 15px; }
+  .styles, .indicator { margin-top: 15px; }
+  .indicator .modes { grid-template-columns: repeat(3, 1fr); }
   .styles .modes { grid-template-columns: 2fr 3fr; }
   .modes label {
     position: relative;
@@ -349,9 +372,9 @@ const channels = ["Red", "Green", "Blue"];
     #theme-preview { font-size: 12px; }
     .swatches button { width: 24px; }
   }
-  @media (max-height: 660px), (max-height: 775px) and (max-width: 740px) {
+  @media (max-height: 820px) {
     .settings-head, .settings-foot { padding-block: 8px; }
-    .styles, .settings-foot, .color-head { margin-top: 8px; }
+    .styles, .indicator, .settings-foot, .color-head { margin-top: 8px; }
     .color-head { padding-top: 8px; }
     .channels { gap: 4px; }
     legend { margin-bottom: 4px; }
