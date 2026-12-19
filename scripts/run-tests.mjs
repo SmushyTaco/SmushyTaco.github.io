@@ -316,6 +316,20 @@ async function testProjectFilters() {
   const all = await titles.allTextContents();
   const pressed = () => page.locator('[data-filter][aria-pressed=true]').allTextContents();
 
+  // Force input between opening the popover and delivery of its queued toggle event.
+  await picker.evaluate(async (menu) => {
+    const opened = new Promise((resolve) => menu.addEventListener("toggle", resolve, { once: true }));
+    menu.showPopover();
+    const input = menu.querySelector('input[type="search"]');
+    input.value = "postGREsql";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    await opened;
+  });
+  assert.equal(await search.inputValue(), "postGREsql");
+  assert.equal(await picker.getByRole("checkbox").count(), 1);
+  assert.ok(await check("PostgreSQL").isVisible());
+  await page.keyboard.press("Escape");
+
   await category("Applications").click();
   await category("Libraries").press("Space");
   assert.deepEqual(await pressed(), ["Applications", "Libraries"]);
@@ -362,6 +376,7 @@ async function testProjectFilters() {
 
   // Match technologies beyond the three featured tags, then toggle the extra badge off.
   await tech.click();
+  assert.equal(await search.inputValue(), "");
   await search.fill("postGREsql");
   assert.equal(await picker.getByRole("checkbox").count(), 1);
   await check("PostgreSQL").check();

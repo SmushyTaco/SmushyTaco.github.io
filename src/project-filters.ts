@@ -173,7 +173,7 @@ function filterChoices() {
   }
   list.querySelector("p")!.hidden = choices.some((choice) => !choice.parentElement!.hidden);
   list.scrollTop = 0;
-  positionMenu();
+  if (menu.matches(":popover-open")) positionMenu();
 }
 search.addEventListener("input", filterChoices);
 menu.addEventListener("keydown", (event) => {
@@ -217,12 +217,15 @@ function positionMenu() {
   menu.style.top = `${Math.max(top + 8, Math.min(y, bottom - menu.offsetHeight - 8))}px`;
   menu.style.left = `${Math.max(8, rect.right - menu.offsetWidth)}px`;
 }
+// Reset synchronously. The queued toggle event can run after the first input.
+menu.addEventListener("beforetoggle", (event) => {
+  if (event.newState !== "open") return;
+  search.value = "";
+  filterChoices();
+});
 menu.addEventListener("toggle", () => {
   const open = menu.matches(":popover-open");
-  if (open) {
-    search.value = "";
-    filterChoices();
-  }
+  if (open) positionMenu();
   for (const target of [globalThis, visualViewport]) {
     for (const event of ["resize", "scroll"]) {
       if (open) target?.addEventListener(event, positionMenu);
