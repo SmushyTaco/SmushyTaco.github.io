@@ -64,7 +64,7 @@
       .topnav > .icon::before { inset: 2px 0; }
     }
 
-    .resume, .filters button, #technology, .to-top, #copy, #themes .settings-head button,
+    .resume, .filters button, #technology, .to-top, #copy, #themes .settings-head button, #themes #theme-preview button,
     #portfolio-search .search-field button, .viewer-bar button,
     .story .encodings .picker .trigger, .story .snippet .copy-code {
       background: var(--metal);
@@ -103,7 +103,7 @@
       --button-shadow: 0 2px 2px var(--contact-shadow),0 3px 8px -3px var(--accent-glow);
     }
     :is(.resume,.filters button,.to-top,#copy,.copy-code,.trigger,
-        .settings-head button,.search-field button,.viewer-bar button):active {
+        .settings-head button,#themes #theme-preview button,.search-field button,.viewer-bar button):active {
       box-shadow: var(--well);
       transform: translateY(2px);
     }
@@ -219,6 +219,10 @@
         #search-results { margin-inline: 6px; }
         #search-results a { padding-inline: 9px; }
       }
+    }
+    #reading-progress {
+      background: linear-gradient(var(--accent-highlight),var(--accent) 55%,var(--accent-shadow));
+      box-shadow: 0 1px 3px var(--ambient-shadow);
     }
     .story .encodings .popup button[aria-pressed=true] {
       color: var(--ink);

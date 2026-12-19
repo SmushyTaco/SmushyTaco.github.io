@@ -20,10 +20,7 @@ function syncMode() {
 function setMode(mode: string) {
   root.dataset.theme = mode;
   syncMode();
-  try {
-    if (mode === "system") localStorage.removeItem("theme");
-    else localStorage.setItem("theme", mode);
-  } catch { /* Preferences still work for this page. */ }
+  rememberAppearance();
 }
 
 function setStyle(style: string) {
@@ -32,10 +29,22 @@ function setStyle(style: string) {
   if (document.startViewTransition && matchMedia("(prefers-reduced-motion: no-preference) and (forced-colors: none)").matches) {
     document.startViewTransition(apply);
   } else apply();
-  try {
-    if (style === "flat") localStorage.removeItem("interface-style");
-    else localStorage.setItem("interface-style", style);
-  } catch { /* The preference still applies to the current page. */ }
+  rememberAppearance();
+}
+
+// Read checked controls so a pending view transition can't supply the old style.
+function storeAppearance() {
+  const mode = panel.querySelector<HTMLInputElement>("[name=appearance]:checked")!.value;
+  const style = panel.querySelector<HTMLInputElement>("[name=interface-style]:checked")!.value;
+  if (mode === "system") localStorage.removeItem("theme");
+  else localStorage.setItem("theme", mode);
+  if (style === "flat") localStorage.removeItem("interface-style");
+  else localStorage.setItem("interface-style", style);
+}
+
+function rememberAppearance() {
+  if (root.dataset.previewAccent) return;
+  try { storeAppearance(); } catch { /* Preferences still work for this page. */ }
 }
 
 for (const radio of styles) {
@@ -56,14 +65,14 @@ syncMode();
 system.addEventListener("change", syncMode);
 for (const mode of modes) mode.addEventListener("change", () => setMode(mode.value));
 
-// Only an older saved palette needs the color math before Settings opens.
+// A shared link or a legacy palette needs the color math before Settings opens.
 let editor: Promise<void> | undefined;
 function loadEditor() {
   editor ??= import("./editor").then(({ setup }) => {
     setup(panel, syncMode, () => {
-      if (root.dataset.style !== "flat") setStyle("flat");
+      if (!panel.querySelector<HTMLInputElement>('[value="flat"]')!.checked) setStyle("flat");
       setMode("system");
-    });
+    }, storeAppearance);
     panel.querySelector<HTMLFieldSetElement>(".color-controls")!.disabled = false;
     panel.querySelector<HTMLButtonElement>("#reset-colors")!.disabled = false;
     panel.querySelector<HTMLElement>("#color-loading")!.hidden = true;
@@ -72,7 +81,7 @@ function loadEditor() {
     panel.querySelector("#color-loading")!.textContent = "Couldn’t load colors. Reopen settings to retry.";
   });
 }
-if (root.dataset.previousAccent) loadEditor();
+if (root.dataset.previewAccent || root.dataset.previousAccent) loadEditor();
 panel.addEventListener("beforetoggle", (event) => {
   if ((event as ToggleEvent).newState === "open") loadEditor();
 });

@@ -97,6 +97,18 @@
 :root:is([data-accent-transition],[data-mode-transition]) :is(a,button) {
   transition-property: transform;
 }
+:root[data-preview-accent] #theme { position: relative; }
+:root[data-preview-accent] #theme::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg);
+}
 .topnav:has(#themes:popover-open) #theme {
   color: var(--accent);
   transform: rotate(30deg);
@@ -989,6 +1001,28 @@ footer {
   gap: 9%;
   margin: 60px 0 78px;
   align-items: start;
+}
+#reading-progress {
+  position: fixed;
+  z-index: 15;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--accent);
+  transform-origin: left;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+#reading-percent {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+.contents summary { gap: 10px; }
+@media (forced-colors: active) {
+  #reading-progress { background: Highlight; forced-color-adjust: none; }
+}
+@media print {
+  #reading-progress, #reading-percent { display: none; }
 }
 .story aside {
   position: sticky;

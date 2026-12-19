@@ -1,5 +1,5 @@
 ---
-import { Box, Check, Monitor, Moon, RotateCcw, Square, Sun, X } from "lucide-react";
+import { Box, Check, Link2, Monitor, Moon, RotateCcw, Square, Sun, X } from "lucide-react";
 import { contrast, defaultColor } from "../theme/palette";
 const modes = [
   { name: "System", Icon: Monitor },
@@ -20,8 +20,23 @@ const channels = ["Red", "Green", "Blue"];
 <div id="themes" role="group" aria-label="Settings" popover="auto">
   <div class="settings-head">
     <span>Settings</span>
+    <button type="button" id="share-theme" disabled>
+      <Link2 size={16} aria-hidden="true"/><span>Copy theme link</span>
+    </button>
     <button class="icon" type="button" popovertarget="themes" popovertargetaction="hide"
       aria-label="Close settings"><X size={19} aria-hidden="true"/></button>
+  </div>
+  <span id="theme-status" class="sr-only" role="status"></span>
+  <label id="theme-fallback" hidden>
+    Copy this theme link
+    <input type="text" readonly spellcheck="false" />
+  </label>
+  <div id="theme-preview" hidden>
+    <p>Previewing a shared theme on this page</p>
+    <div>
+      <button type="button" id="exit-preview">Use my settings</button>
+      <button type="button" id="save-theme">Save theme</button>
+    </div>
   </div>
   <fieldset>
     <legend>Appearance</legend>
@@ -128,9 +143,49 @@ const channels = ["Red", "Green", "Blue"];
   .settings-head button {
     height: 32px;
     border-radius: 8px;
-    margin-right: -6px;
     color: var(--muted);
   }
+  .settings-head .icon { margin-right: -6px; }
+  #share-theme {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-left: auto;
+    margin-right: 5px;
+    width: 133px;
+    font: 600 13px/1.4 "Inter Variable",sans-serif;
+    letter-spacing: normal;
+    color: var(--accent);
+  }
+  #theme-preview, #theme-fallback:not([hidden]) {
+    margin-bottom: 15px;
+    padding: 11px;
+    background: color-mix(in srgb,var(--accent) 8%,var(--panel));
+    border-radius: 12px;
+    font-size: 13px;
+  }
+  #theme-fallback:not([hidden]) { display: block; }
+  #theme-fallback input {
+    display: block;
+    width: 100%;
+    margin-top: 6px;
+    background: var(--bg);
+    color: var(--ink);
+    padding: 7px;
+    border-radius: 6px;
+    font-weight: 450;
+  }
+  #theme-preview div { display: flex; gap: 8px; margin-top: 8px; }
+  #theme-preview button {
+    flex: 1;
+    min-height: 36px;
+    border-radius: 8px;
+    background: var(--panel);
+    color: var(--accent);
+  }
+  #theme-preview button:hover { text-decoration: underline; }
+  #theme-preview #exit-preview { color: var(--muted); }
   .settings-head button:hover { background: var(--line); }
   fieldset { min-width: 0; }
   legend { margin-bottom: 8px; }
@@ -178,7 +233,7 @@ const channels = ["Red", "Green", "Blue"];
     text-align: center;
   }
   .color-controls:disabled { visibility: hidden; }
-  #reset-colors:disabled { opacity: .6; cursor: wait; }
+  #themes button:disabled { opacity: .6; cursor: wait; }
   .color-head {
     border-top: 1px solid var(--line);
     margin: 20px 0 0;
@@ -289,10 +344,12 @@ const channels = ["Red", "Green", "Blue"];
     .modes label { gap: 4px; }
   }
   @media (max-width:350px) {
-    .modes label :global(svg) { display: none; }
+    .modes label :global(svg), #share-theme :global(svg) { display: none; }
+    #share-theme { width: 112px; }
+    #theme-preview { font-size: 12px; }
     .swatches button { width: 24px; }
   }
-  @media (max-height: 660px) {
+  @media (max-height: 660px), (max-height: 775px) and (max-width: 740px) {
     .settings-head, .settings-foot { padding-block: 8px; }
     .styles, .settings-foot, .color-head { margin-top: 8px; }
     .color-head { padding-top: 8px; }

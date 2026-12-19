@@ -301,6 +301,99 @@ async function testSettings() {
   await context.close();
 }
 
+async function testThemeLinks() {
+  const context = await browser.newContext({ reducedMotion: "reduce", colorScheme: "dark" });
+  const page = await context.newPage();
+  attach(page);
+  const open = () => page.click("#theme");
+  const settings = page.locator("#themes");
+  const stored = () => page.evaluate(() => ({ ...localStorage }));
+  const accent = (hex) => page.waitForFunction((color) => document.documentElement.dataset.accent === color, hex);
+  const filters = "?category=Libraries&technology=C%2B%2B&technology=Java&match=any";
+  await page.goto(origin + "/" + filters + "&unrelated=ignore#projects");
+  await open();
+  await settings.getByTitle("Mint").click();
+  await accent("#32C98A");
+  await settings.getByRole("radio", { name: "Light" }).check();
+  await settings.getByRole("radio", { name: "Skeuomorphic" }).check();
+  // Capture the copy without changing the machine's clipboard.
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", {
+    value: { writeText: async (url) => { window.copied = url; } },
+  }));
+  await page.click("#share-theme");
+  const link = await page.evaluate(() => window.copied);
+  assert.equal(link, origin + "/" + filters + "&theme=light-skeuomorphic-32C98A#projects");
+  await settings.getByRole("button", { name: "Restore defaults" }).click();
+  await settings.getByTitle("Blue").click();
+  await accent("#5085FF");
+  const before = await stored();
+
+  await page.goto(link);
+  await accent("#32C98A");
+  await open();
+  assert.ok(await settings.getByRole("radio", { name: "Light" }).isChecked());
+  assert.ok(await settings.getByRole("radio", { name: "Skeuomorphic" }).isChecked());
+  await scan(page, "shared theme preview");
+  await settings.getByTitle("Rose").click();
+  await settings.getByRole("radio", { name: "Dark" }).check();
+  await accent("#F25594");
+  assert.deepEqual(await stored(), before);
+  await page.click("#exit-preview");
+  await page.waitForURL(origin + "/" + filters + "#projects");
+  await accent("#5085FF");
+
+  await page.goto(link);
+  await accent("#32C98A");
+  await open();
+  await page.click("#save-theme");
+  assert.equal(page.url(), origin + "/" + filters + "#projects");
+  await page.reload();
+  await accent("#32C98A");
+  assert.equal((await stored()).theme, "light");
+  assert.equal((await stored())["interface-style"], "skeuomorphic");
+  await page.goto(origin + "/projects/rasterrank/?theme=dark-flat-xyz#resources");
+  await accent("#32C98A");
+  await open();
+  assert.ok(await page.locator("#theme-preview").isHidden());
+  await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
+  await page.click("#share-theme");
+  const manual = page.locator("#theme-fallback input");
+  assert.equal(await manual.inputValue(), origin + "/projects/rasterrank/?theme=light-skeuomorphic-32C98A#resources");
+  assert.ok(await manual.evaluate((field) =>
+    field instanceof HTMLInputElement && field.selectionStart === 0 && field.selectionEnd === field.value.length
+  ));
+  await context.close();
+}
+
+async function testReadingProgress() {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  attach(page);
+  await page.goto(origin);
+  assert.equal(await page.getByRole("progressbar").count(), 0);
+  await page.goto(origin + "/projects/rasterrank/");
+  const bar = page.getByRole("progressbar", { name: "Reading progress" });
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 810 });
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForFunction(() => document.querySelector("#reading-percent").textContent === "0%");
+    assert.equal(await bar.getAttribute("aria-valuenow"), "0");
+    await page.evaluate(() => scrollTo(0, (document.querySelector("article").getBoundingClientRect().bottom - innerHeight) / 2));
+    await page.waitForFunction(() => Math.abs(parseInt(document.querySelector("#reading-percent").textContent) - 50) <= 1);
+    const halfway = Number(await bar.getAttribute("aria-valuenow"));
+    assert.ok(await bar.evaluate((el) => Math.abs(el.getBoundingClientRect().width / innerWidth - .5) < .01));
+    await page.locator(".source-index").evaluate((details) => details.open = true);
+    await page.waitForFunction((value) => parseInt(document.querySelector("#reading-percent").textContent) < value, halfway);
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    await page.waitForFunction(() => document.querySelector("#reading-percent").textContent === "100%");
+    assert.equal(await bar.getAttribute("aria-valuenow"), "100");
+    assert.equal(await page.locator(".contents [aria-current]").getAttribute("href"), "#resources");
+    await page.locator(".source-index").evaluate((details) => details.open = false);
+  }
+  await context.close();
+}
+
 async function testProjectFilters() {
   const context = await browser.newContext({ viewport: { width: 1280, height: 880 }, reducedMotion: "reduce" });
   const page = await context.newPage();
@@ -652,6 +745,8 @@ try {
   assert.equal(pages.length, 9);
   testPalettes();
   await testSettings();
+  await testThemeLinks();
+  await testReadingProgress();
   await testSearch();
   await testTouchPicker();
   await testProjectFilters();

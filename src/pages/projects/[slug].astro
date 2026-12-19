@@ -38,6 +38,7 @@ const list = homeHref + "#projects";
 <div id="home" class="case" style={`--illustration:var(--${project.icon})`}>
   <Header inside />
   <main class="wrap" id="content" tabindex="-1">
+    <div id="reading-progress" role="progressbar" aria-label="Reading progress" aria-valuenow="0"></div>
     <a class="back" href={list}><ArrowLeft size={17}/>All projects</a>
     <div class="case-head">
       <div>
@@ -56,7 +57,7 @@ const list = homeHref + "#projects";
     <div class="story" id="story">
       <aside>
         <details class="contents" open>
-          <summary class="kicker">On this page<ChevronDown size={16}/></summary>
+          <summary class="kicker">On this page<span id="reading-percent" aria-hidden="true"></span><ChevronDown size={16}/></summary>
           <ol>
             {study.chapters.map((c,i)=><li><a href={"#"+c.id}><span>0{i+1}</span>{c.label}</a></li>)}
             <li><a href="#resources"><span>0{study.chapters.length+1}</span>Project links</a></li>
@@ -163,16 +164,42 @@ const list = homeHref + "#projects";
   compact.addEventListener("change",adjust);
   const anchors=Array.from(toc.querySelectorAll("a"));
   const targets=anchors.map(a=>document.getElementById(a.hash.slice(1))!);
-  let last=-1;
-  function mark(){
-    const active=Math.max(0,targets.findLastIndex(s=>s.getBoundingClientRect().top<=window.innerHeight*.3));
-    if(active!==last){
+  const meter = document.getElementById("reading-progress")!;
+  const percent = document.getElementById("reading-percent")!;
+  const article = document.querySelector("article")!;
+  let last = -1;
+  let previous = -1;
+  let frame = 0;
+  function mark() {
+    frame = 0;
+    // Finish when the end of the article is visible. Exclude next-project navigation and footer.
+    const remaining = article.getBoundingClientRect().bottom - innerHeight;
+    const top = Math.max(0, scrollY);
+    const progress = remaining <= 1 ? 1 : top / (top + remaining);
+    const value = Math.floor(progress * 100);
+    const active = progress === 1 ? targets.length - 1
+      : Math.max(0, targets.findLastIndex((s) => s.getBoundingClientRect().top <= innerHeight * .3));
+
+    meter.style.transform = `scaleX(${progress})`;
+    if (value !== previous) {
+      meter.setAttribute("aria-valuenow", String(value));
+      percent.textContent = value + "%";
+      previous = value;
+    }
+    if (active !== last) {
       anchors[last]?.removeAttribute("aria-current");
-      anchors[active]?.setAttribute("aria-current","location");
-      last=active;
+      anchors[active]?.setAttribute("aria-current", "location");
+      last = active;
     }
   }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(mark);
+  }
   mark();
-  window.addEventListener("scroll",mark,{passive:true});
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule);
+  window.addEventListener("pageshow", schedule);
+  // Examples, screenshots and expandable source links can change the reading distance.
+  new ResizeObserver(schedule).observe(document.getElementById("content")!);
 </script>
 </Page>

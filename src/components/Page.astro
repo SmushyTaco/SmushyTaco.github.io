@@ -25,9 +25,16 @@ const { skip, ...metadata } = Astro.props;
     <style is:inline set:html={`:root{${createStyles(defaultColor)}}`}></style>
     <style id="custom-palette" is:inline></style>
     <script is:inline>
-      // Restore both palettes before paint, without loading the color editor.
-      try {
-        const root = document.documentElement;
+      // A shared theme is a page-only preview. Accept only the three known settings.
+      const root = document.documentElement;
+      const themes = new URLSearchParams(location.search).getAll("theme");
+      const preview = themes.length === 1 &&
+        /^(system|light|dark)-(flat|skeuomorphic)-([0-9a-fA-F]{6})$/.exec(themes[0]);
+      if (preview) {
+        root.dataset.theme = preview[1];
+        root.dataset.style = preview[2];
+        root.dataset.previewAccent = "#" + preview[3].toUpperCase();
+      } else try {
         if (localStorage.getItem("interface-style") === "skeuomorphic") root.dataset.style = "skeuomorphic";
         const mode = localStorage.getItem("theme");
         if (mode === "light" || mode === "dark") root.dataset.theme = mode;

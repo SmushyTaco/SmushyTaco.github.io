@@ -1,6 +1,7 @@
 import { channels, createStyles, defaultColor, hexColor, hexPattern, interpolateAccent } from "./palette";
+import { setupSharing } from "./sharing";
 
-export function setup(panel: HTMLElement, syncMode: () => void, resetMode: () => void) {
+export function setup(panel: HTMLElement, syncMode: () => void, resetMode: () => void, storeAppearance: () => void) {
   const root = document.documentElement;
   const sheet = document.getElementById("custom-palette")!;
   const hex = panel.querySelector<HTMLInputElement>("#accent-hex")!;
@@ -8,7 +9,7 @@ export function setup(panel: HTMLElement, syncMode: () => void, resetMode: () =>
   const swatches = panel.querySelectorAll<HTMLButtonElement>("[data-color]");
   const sliders = panel.querySelectorAll<HTMLInputElement>('[type="range"]');
   const numbers = panel.querySelectorAll<HTMLInputElement>('[type="number"]');
-  let color = root.dataset.accent ?? root.dataset.previousAccent ?? defaultColor;
+  let color = root.dataset.previewAccent ?? root.dataset.accent ?? root.dataset.previousAccent ?? defaultColor;
   let frame = 0;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let transition: { from: string; start: number; keepHex: boolean } | undefined;
@@ -34,14 +35,15 @@ export function setup(panel: HTMLElement, syncMode: () => void, resetMode: () =>
     // Only persist the destination, never an intermediate frame.
     if (transition) return;
     syncMode();
-    try {
-      if (css) localStorage.setItem("palette-v2", JSON.stringify({ color, css }));
-      else localStorage.removeItem("palette-v2");
-      if (root.dataset.previousAccent) {
-        localStorage.removeItem("palette-v1");
-        delete root.dataset.previousAccent;
-      }
-    } catch { /* Storage may be unavailable in private browsing. */ }
+    if (root.dataset.previewAccent) return;
+    try { storePalette(css); } catch { /* Storage may be unavailable in private browsing. */ }
+  }
+
+  function storePalette(css: string) {
+    if (css) localStorage.setItem("palette-v2", JSON.stringify({ color, css }));
+    else localStorage.removeItem("palette-v2");
+    localStorage.removeItem("palette-v1");
+    delete root.dataset.previousAccent;
   }
 
   function showFields(visible: string, editing?: HTMLInputElement) {
@@ -142,6 +144,11 @@ export function setup(panel: HTMLElement, syncMode: () => void, resetMode: () =>
     if (field === hex || field.type === "number") field.select();
   });
   globalThis.addEventListener("pagehide", finish);
-  if (root.dataset.previousAccent) paint();
+  setupSharing(panel, () => color, () => {
+    finish();
+    storeAppearance();
+    storePalette(color === defaultColor ? "" : createStyles(color));
+  });
+  if (root.dataset.previewAccent || root.dataset.previousAccent) paint();
   update(color);
 }
