@@ -72,20 +72,22 @@ export const details: Record<Project["repo"], Details> = {
   },
 };
 
-export function pageInfo(origin: URL, project?: Project) {
+export function pageInfo(origin: URL, project?: Project, resume = false) {
   const root = origin.href;
   const route = (p: Project) =>
     new URL("projects/" + p.repo.toLowerCase() + "/", origin).href;
-  const url = project ? route(project) : root;
+  const url = project ? route(project) : resume ? new URL("resume/", origin).href : root;
   const info = project && details[project.repo];
   const title = project && info
     ? project.name + (project.icon === "cube" ? "" : " — " + info.topic) +
       " | Nikan Radan"
-    : "Nikan Radan — Software Engineer";
-  const description = info?.description ??
+    : resume ? "Nikan Radan — Software Engineer Résumé" : "Nikan Radan — Software Engineer";
+  const description = resume
+    ? "View Nikan Radan’s software engineering résumé, including Java and Kotlin projects, technical skills, education and certifications, or download the one-page PDF."
+    : info?.description ??
     "Nikan Radan is a software engineer in Rodeo, California, building Kotlin and Java developer tools, backend systems, and cross-platform applications.";
   const image = new URL(
-    "social/" + (project?.repo.toLowerCase() ?? "home") + ".png",
+    "social/" + (project?.repo.toLowerCase() ?? (resume ? "resume" : "home")) + ".png",
     origin,
   ).href;
   const alt = project && info
@@ -205,7 +207,7 @@ export function pageInfo(origin: URL, project?: Project) {
       "@type": "ProfilePage",
       ...page,
       mainEntity: owner,
-      hasPart: projects.map((p) => ({
+      hasPart: resume ? undefined : projects.map((p) => ({
         "@type": "WebPage",
         url: route(p),
         name: p.name,

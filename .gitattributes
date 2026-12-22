@@ -1,2 +1,3 @@
+public/*.pdf binary
 rasterrank-cache/*.bin binary
 rasterrank-cache/rasterrank-usage.json text eol=lf

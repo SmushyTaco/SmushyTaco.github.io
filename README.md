@@ -2,6 +2,8 @@
 
 Static Astro site with React, Motion, Tailwind CSS, Lucide, TypeScript and Deno. SVG artwork is generated during the build. All fonts and the résumé are hosted with the site. No database, analytics service or API key is required.
 
+The responsive résumé at `/resume/` uses `src/resume.json` for skills and selected projects, and shares education and certifications with the About section via `src/profile.ts`. Keep the separately formatted one-page download at `public/Nikan-Radan-Resume.pdf` in sync when editing those details.
+
 ## Local development
 
 Install Deno 2.9.9. From the project root run

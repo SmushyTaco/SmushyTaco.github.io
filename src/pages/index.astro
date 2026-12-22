@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Copy,
   Download,
+  FileText,
   Mail,
   MapPin,
 } from "lucide-react";
@@ -13,8 +14,7 @@ import { email, github, linkedin } from "../projects";
 import Horizon from "../components/Horizon.astro";
 import { biography, certifications, degrees } from "../profile";
 import Projects from "../components/Projects";
-const base = import.meta.env.BASE_URL.replace(/\/$/, "");
-const cv = base + "/Nikan-Radan-Resume.pdf";
+import { resumeHref, resumePdf } from "../links";
 
 ---
 <Page skip="#intro">
@@ -48,8 +48,10 @@ const cv = base + "/Nikan-Radan-Resume.pdf";
         <h2>About me</h2>
         <div class="location"><MapPin size={16}/> Rodeo, California</div>
         {biography.map((paragraph) => <p>{paragraph}</p>)}
-        <a class="ext" href={cv}
-          download>Download résumé <Download size={17}/></a>
+        <div class="flex flex-wrap gap-x-6 gap-y-2">
+          <a class="ext" href={resumeHref}>View résumé <FileText size={17}/></a>
+          <a class="ext" href={resumePdf} download>Download résumé <Download size={17}/></a>
+        </div>
       </div>
       <div><h3 id="education">Education</h3>{degrees.map(([title,school,date,specialization])=><div class="degree"><strong>{title}</strong><span>{school}</span>{specialization&&<span>{specialization}</span>}<small>{date}</small></div>)}
 <h3 id="certifications">Certifications</h3><ul>{certifications.map((name) => <li>{name}</li>)}</ul></div>

@@ -1,10 +1,9 @@
 ---
-import { Download, Menu, Search, Settings, X } from "lucide-react";
+import { ArrowLeft, Download, Menu, Search, Settings, X } from "lucide-react";
 import Preferences from "./Preferences.astro";
-import { asset, homeHref } from "../links";
+import { homeHref, resumeHref, resumePdf } from "../links";
 const links = ["Projects", "About", "Contact"];
 const home = Astro.props.inside ? homeHref : "";
-const cv = asset("Nikan-Radan-Resume.pdf");
 ---
 <header class="wrap flex items-center justify-between">
   <a href={home+"#home"}
@@ -22,7 +21,13 @@ const cv = asset("Nikan-Radan-Resume.pdf");
       <Settings aria-hidden="true" />
     </button>
     <Preferences />
-    <a class="resume" href={cv} download><Download size={16}/>Résumé</a>
+    {Astro.props.resume ?
+      <a class="resume" href={homeHref}><ArrowLeft size={16}/>Portfolio</a> :
+      <div class="resume-links">
+        <a class="resume" href={resumeHref} aria-label="View résumé">Résumé</a>
+        <a class="resume" href={resumePdf} download aria-label="Download résumé (PDF)"
+          title="Download résumé (PDF)"><Download size={16}/></a>
+      </div>}
     <button class="icon" id="hamburger" aria-label="Toggle navigation"
       aria-controls="nav" aria-expanded="false"><Menu/><X/></button>
   </div>

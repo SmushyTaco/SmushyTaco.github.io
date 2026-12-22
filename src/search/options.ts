@@ -3,6 +3,7 @@ import type { IFuseOptions } from "fuse.js";
 export interface Entry {
   title: string;
   repo?: string;
+  resume?: boolean;
   id?: string;
   parent?: string;
   tags?: string[];

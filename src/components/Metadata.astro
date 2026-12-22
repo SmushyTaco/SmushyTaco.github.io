@@ -3,12 +3,14 @@ import { pageInfo } from "../seo";
 import type { Project } from "../projects";
 interface Props {
   project?: Project;
+  resume?: boolean;
   missing?: boolean;
 }
-const { project, missing } = Astro.props;
+const { project, missing, resume } = Astro.props;
 const { title, description, url, image, alt, schema } = pageInfo(
   Astro.site!,
   project,
+  resume,
 );
 ---
 <title>{missing ? "Page not found | Nikan Radan" : title}</title>

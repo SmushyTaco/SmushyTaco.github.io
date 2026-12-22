@@ -30,7 +30,8 @@ for (const { name, repo, tags, icon, summary } of projects) {
 }
 entries.push(
   { title: "All projects", id: "projects", text: "Applications, libraries and Gradle plugins" },
-  { title: "About me", id: "about", tags: ["Nikan Radan", "Résumé", "CV", "Rodeo", "California"], text: biography.join(" ") },
+  { title: "About me", id: "about", tags: ["Nikan Radan", "Rodeo", "California"], text: biography.join(" ") },
+  { title: "Résumé", resume: true, tags: ["CV", "PDF"], text: "View online or download the one-page résumé" },
   { title: "Education", id: "education", tags: ["WGU", "LSUS", "MBA", "MSCS", "BSCS", "AI", "ML"], text: degrees.flat().join(" · ") },
   { title: "Certifications", id: "certifications", tags: ["AWS", "ITIL", "Linux", "LPI"], text: certifications.join(" · ") },
   { title: "Contact", id: "contact", tags: ["Email", "LinkedIn", "GitHub", email], text: "Software engineering, backend and JVM roles" },

@@ -194,6 +194,22 @@ nav a:hover {
   padding: 0 17px;
   background: color-mix(in srgb,var(--panel) 18%,transparent);
 }
+.resume-links {
+  display: inline-flex;
+}
+.resume-links .resume:first-child {
+  padding-inline: 12px;
+  border-radius: 10px 0 0 10px;
+}
+.resume-links .resume:last-child {
+  width: 38px;
+  padding: 0;
+  margin-left: -1px;
+  border-radius: 0 10px 10px 0;
+}
+.resume-links .resume:is(:hover,:focus-visible) {
+  z-index: 1;
+}
 .resume:hover {
   color: var(--ink);
   border-color: var(--ink);

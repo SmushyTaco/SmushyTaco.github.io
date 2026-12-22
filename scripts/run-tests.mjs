@@ -638,8 +638,8 @@ async function testSearch() {
   const raw = fs.readFileSync("dist" + data);
   const hash = createHash("sha256").update(raw).digest("hex").slice(0, 16);
   assert.equal(data, "/search/" + hash + ".json");
-  for (const { repo, id } of JSON.parse(raw)) {
-    const url = repo ? "/projects/" + repo.toLowerCase() + "/" : "/";
+  for (const { repo, id, resume } of JSON.parse(raw)) {
+    const url = repo ? "/projects/" + repo.toLowerCase() + "/" : resume ? "/resume/" : "/";
     assert.ok(pages.includes(url), url);
     if (id) assert.ok(fs.readFileSync("dist" + url + "index.html", "utf8").includes('id="' + id + '"'), id);
   }
@@ -648,7 +648,7 @@ async function testSearch() {
   await results.first().waitFor();
   assert.equal(requests.length, 2);
   assert.ok(requests.includes(data));
-  assert.equal(await results.count(), pages.length - 1);
+  assert.equal(await results.count(), projects.length);
   assert.deepEqual(await dialog.locator(".result-context").allTextContents(),
     await page.locator(".project .tags").evaluateAll((groups) =>
       groups.map((group) => Array.from(group.querySelectorAll("button:not([hidden])"), (tag) => tag.textContent).join(" · "))));
@@ -688,7 +688,7 @@ async function testSearch() {
   for (const [query, title] of [
     ["SiliconRandom", "SiliconRandom"],
     ["C++", "RasterRank"], ["PostgresSQL", "Embedded Postgres"], ["Event Library", "Event Library"],
-    ["WGU", "Education"], ["résumé", "About me"], ["LinkedIn", "Contact"], ["AWS", "Certifications"],
+    ["WGU", "Education"], ["résumé", "Résumé"], ["LinkedIn", "Contact"], ["AWS", "Certifications"],
   ]) {
     await field.fill(query);
     assert.equal(await active.locator(".result-label").innerText(), title);
@@ -758,7 +758,7 @@ async function metadata(p, path) {
   );
   expect(
     info.graph.some((x) =>
-      x["@type"] === (path === "/" ? "ProfilePage" : "SoftwareSourceCode")
+      x["@type"] === (path.startsWith("/projects/") ? "SoftwareSourceCode" : "ProfilePage")
     ),
     path + " JSON-LD",
   );
@@ -794,7 +794,8 @@ async function metadata(p, path) {
   }
 }
 try {
-  assert.equal(pages.length, projects.length + 1);
+  assert.equal(pages.length, projects.length + 2);
+  assert.ok(pages.includes("/resume/"));
   testPalettes();
   await testSettings();
   await testThemeLinks();
@@ -876,7 +877,22 @@ try {
   });
   const p = await ctx.newPage();
   attach(p);
-  for (const path of ["/", "/projects/apk-shelf/"]) {
+  const pdf = "Nikan-Radan-Resume.pdf";
+  const requests = [];
+  p.on("request", (r) => { if (r.url().endsWith(".pdf")) requests.push(r.url()); });
+  await p.goto(origin);
+  for (const area of ["header", "#about"]) {
+    assert.equal(await p.locator(area + ' a[href="/resume/"]:not([download])').count(), 1);
+    assert.equal(await p.locator(area + ' a[download]').getAttribute("href"), "/" + pdf);
+  }
+  await p.locator('header a[href="/resume/"]').click();
+  await p.waitForURL(origin + "/resume/");
+  assert.equal((await p.locator("article h3").first().innerText()).trim(), "SiliconRandom");
+  assert.deepEqual(requests, []);
+  const [file] = await Promise.all([p.waitForEvent("download"), p.locator("main a[download]").click()]);
+  assert.equal(file.suggestedFilename(), pdf);
+  assert.deepEqual(fs.readFileSync(await file.path()), fs.readFileSync("public/" + pdf));
+  for (const path of ["/", "/resume/", "/projects/apk-shelf/"]) {
     await p.goto(origin + path);
     await p.keyboard.press("Tab");
     assert.equal(
@@ -987,7 +1003,7 @@ try {
         !tree.includes("undefined"),
       path + " accessibility tree",
     );
-    if (path === "/") continue;
+    if (!path.startsWith("/projects/")) continue;
     if (path === "/projects/rasterrank/") {
       const chart = p.locator(".encodings");
       // Check unique inputs across all pages, including the APK Shelf pictures

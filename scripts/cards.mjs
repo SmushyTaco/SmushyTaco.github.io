@@ -77,15 +77,17 @@ function externalizeLandscape(markup) {
   writeFileSync("dist" + path, svg);
   return markup.replace(defs, "").replaceAll('href="#', 'href="' + path + '#');
 }
-for (const p of [null, ...projects]) {
-  const slug = p?.repo.toLowerCase() ?? "home";
-  const file = "dist/" + (p ? "projects/" + slug + "/" : "") + "index.html";
+const landscape = horizon(read("dist/index.html"));
+for (const entry of [null, "resume", ...projects]) {
+  const resume = entry === "resume";
+  const p = resume ? null : entry;
+  const slug = p?.repo.toLowerCase() ?? (resume ? "resume" : "home");
+  const file = "dist/" + (p ? "projects/" + slug + "/" : resume ? "resume/" : "") + "index.html";
   let html = read(file);
   const accent = p ? colors[p.icon] : "#c7afff";
   let body = '<rect width="1200" height="630" fill="#101020"/>';
   if (!p) {
-    const landscape = horizon(html);
-    if (process.env.PUBLIC_OFFLINE !== "1") {
+    if (!resume && process.env.PUBLIC_OFFLINE !== "1") {
       html = html.replace(/<svg class="horizon"[\s\S]*?<\/svg>/, externalizeLandscape);
     }
     body += '<g transform="scale(.833333 .954545)">' + landscape + "</g>";
@@ -160,7 +162,7 @@ for (const p of [null, ...projects]) {
   body += '<path d="M74 539H115" stroke="' + accent + '" stroke-width="4"/>' +
     text("nikanradan.com", 136, 547, 23, 700, "#eeeaff");
   body += '<g transform="translate(72 64) scale(1.22)">' + mark + "</g>";
-  body += text(p ? "Nikan Radan" : "Portfolio", 164, 96, 26, 700, "#f5f3ff");
+  body += text(p ? "Nikan Radan" : resume ? "Résumé" : "Portfolio", 164, 96, 26, 700, "#f5f3ff");
   const bytes = png(svg(body));
   const hash = createHash("sha256").update(bytes).digest("hex").slice(0, 12);
   const target = slug + "-" + hash + ".png";
@@ -171,7 +173,7 @@ for (const p of [null, ...projects]) {
   );
 }
 console.log(
-  "Generated " + (projects.length + 1) + " share cards and three icon sizes.",
+  "Generated " + (projects.length + 2) + " share cards and three icon sizes.",
 );
 
 // Static fallbacks for former WordPress paths with clear equivalents.

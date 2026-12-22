@@ -1,5 +1,5 @@
 import Fuse, { type FuseResultMatch } from "fuse.js";
-import { homeHref, projectHref } from "../links";
+import { homeHref, projectHref, resumeHref } from "../links";
 import { type Entry, limit, options } from "./options";
 
 type Matches = readonly FuseResultMatch[];
@@ -66,7 +66,7 @@ export function setupSearch(dialog: HTMLDialogElement, entries: Entry[]) {
       : query.length < 2 ? [] : engine.search(query, { limit });
     links = results.map(({ item, matches }, i) => {
       const link = template.cloneNode(true) as HTMLAnchorElement;
-      const base = item.repo ? projectHref(item.repo) : homeHref;
+      const base = item.repo ? projectHref(item.repo) : item.resume ? resumeHref : homeHref;
       link.href = item.id ? base + "#" + item.id : base;
       link.id = "search-option-" + i;
       highlight(link.querySelector(".result-label")!, item.title, query);
