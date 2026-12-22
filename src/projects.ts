@@ -9,7 +9,7 @@ export const projects = [
     icon: "silicon",
     tags: ["Java", "Kotlin", "C"],
     summary:
-      "A JVM library for generating random bytes from CPU instructions, the operating system, or the JDK.",
+      "A JVM library for x86-64 and ARM64 that lets apps request fresh entropy or use a hardware PRNG seeded by a TRNG.",
     links: [
       ["API documentation", "https://smushytaco.github.io/SiliconRandom/"],
       ["Security model", github + "/SiliconRandom/blob/HEAD/SECURITY.md"],

@@ -54,15 +54,18 @@ export const studies: Record<Project["repo"], Study> = {
       "Gradle", "Gradle Kotlin DSL", "Dokka", "GitHub Actions",
     ],
     intro:
-      "SiliconRandom is a Java and Kotlin library for generating random numbers from CPU instructions, operating system services, or the JDK. Applications can require a specific source, define a fallback order, and inspect which sources supplied the bytes in each request.",
+      "SiliconRandom lets Java and Kotlin applications request fresh entropy with RDSEED on x86-64 or RNDRRS on ARM64. For sustained output, RDRAND and RNDR use hardware pseudorandom number generators (PRNGs) seeded by true random number generators (TRNGs). SiliconRandom reports which sources supplied the bytes in each request.",
     chapters: [
       {
         id: "selection",
         label: "Source selection",
-        title: "Selecting a source at startup",
+        title: "How x86-64 and ARM64 use physical randomness",
         blocks: [
-          "I implemented the JDK’s ~RandomGenerator~ interface so existing Java code can use SiliconRandom for bounded integers, floating-point values, and byte arrays. The library adds control over where those values come from.",
-          "The default policy tries CPU instructions first, then the operating system, then the JDK’s deterministic random bit generator (DRBG). A pinned request such as ~SiliconRandom.require(Source.RDSEED)~ fails if that instruction is unavailable. This distinction matters when an application requires a particular source.",
+          "A true random number generator (TRNG) draws entropy from a physical process such as electrical noise. A pseudorandom number generator (PRNG) uses an algorithm to expand a seed into a sequence of values. A CPU can combine the two, using physical randomness to seed a cryptographically secure PRNG that supplies many values between reseeds.",
+          "On x86-64, ~RDSEED~ returns fresh seed material after the processor conditions the physical noise to reduce bias. ~RDRAND~ returns output from a hardware PRNG that the processor automatically reseeds with conditioned entropy. Multiple reads can share one seed.",
+          "On ARM64, ~RNDRRS~ requests fresh entropy. Arm permits either a nondeterministic generator or a deterministic generator that reseeds from an entropy source before the read when possible. ~RNDR~ uses a hardware PRNG whose reseeding schedule depends on the processor implementation.",
+          "I exposed these choices through the JDK’s ~RandomGenerator~ interface. An application seeding its own generator can call ~SiliconRandom.freshEntropy()~ to restrict selection to ~RDSEED~ or ~RNDRRS~. If the selected instruction stalls beyond the retry limits, the request fails without falling back to ~RDRAND~ or ~RNDR~.",
+          "For applications that allow fallback, ~SiliconRandom.auto()~ tries CPU instructions first at startup, then the operating system, then the JDK’s deterministic random bit generator (DRBG).",
           {
             language: "java",
             caption: "Compare the startup choice with the sources used for one request",
@@ -76,11 +79,11 @@ export const studies: Record<Project["repo"], Study> = {
         label: "Fallback and recovery",
         title: "Recovering from a hardware stall",
         blocks: [
-          "On x86-64, ~RDSEED~ supplies conditioned entropy. A processor can support the instruction and still have no seed ready for a particular read. I paired it with ~RDRAND~, the CPU’s hardware pseudorandom generator, so a temporary stall can leave completed bytes intact and let the partner fill the next part of the buffer.",
-          "The example models a single thread using the default recovery policy with both instructions available. Each successful instruction supplies eight bytes.",
+          "A processor can support a fresh entropy request and still have no value ready for a particular read. When the policy allows fallback, SiliconRandom keeps the bytes already written and switches from ~RDSEED~ to ~RDRAND~ on x86-64 or from ~RNDRRS~ to ~RNDR~ on ARM64. It can return to the preferred instruction within the same request.",
+          "The example models one thread on x86-64 using the default recovery policy. Each successful instruction supplies eight bytes.",
           { example: true },
           "After the first miss, the generator tries ~RDSEED~ again after eight fallback bytes. Consecutive misses double that interval up to 4 KiB. A one-millisecond time limit also makes the next read retry the preferred instruction, even if a low-volume caller has used only part of the allowance.",
-          "On ARM64 the pair is ~RNDRRS~ and ~RNDR~. Both use the hardware generator, but ~RNDRRS~ requests a fresh reseed. In either architecture, a request can switch within its CPU pair. Switching to the OS or JDK is a startup decision.",
+          "The same recovery schedule applies to ~RNDRRS~ and ~RNDR~ on ARM64. On both architectures, fallback during a request stays within the CPU pair. The generator can select the OS or JDK only at startup.",
         ],
       },
       {
