@@ -43,6 +43,27 @@ export default function Relief({ icon }: { icon: Project["icon"] }) {
         </radialGradient>
       </defs>
       <ellipse cy="59" rx="75" ry="12" fill={paint("shadow")}/>
+      {icon === "silicon" && <g transform="rotate(-7)">
+        {[0, 90, 180, 270].map((angle) =>
+          <g key={angle} transform={`rotate(${angle})`}>
+            {[-30, -15, 0, 15, 30].map((x) =>
+              <rect key={x} x={x-4} y="-57" width="8" height="18" rx="2"
+                fill={metal} stroke={black}/>)}
+          </g>)}
+        <rect x="-45" y="-41" width="90" height="90" rx="9" fill={black} stroke="#000" strokeWidth="2"/>
+        <rect x="-45" y="-46" width="90" height="90" rx="9" fill={metal} stroke={white}/>
+        <rect x="-42" y="-43" width="84" height="84" rx="7" fill={black} stroke={steel}/>
+        <circle cx="-36" cy="-37" r="2.3" fill={bead}/>
+        <rect x="-33" y="-34" width="66" height="66" rx="10" fill={shade} stroke={edge} strokeWidth="2"/>
+        <rect x="-30" y="-31" width="60" height="60" rx="8" fill={face} stroke={black}/>
+        {[[0,0],[-16,-16],[16,-16],[-16,16],[16,16]].map(([x,y], i) =>
+          <g key={i} transform={`translate(${x} ${y})`}>
+            <circle r="6" fill={black} stroke={white} strokeOpacity=".8"/>
+            <circle cy="-1" r="5.8" fill={black}/>
+            <path d="M-3 1Q0 5 3 1" stroke={color} opacity=".6"/>
+          </g>)}
+        <path d="M-29-6V-22Q-29-30-21-30H21Q29-30 29-22V-16Q4-2-29-6Z" fill={glass} opacity=".7"/>
+      </g>}
       {icon === "raster" && <g transform="rotate(-7)">
         <rect x="-54" y="-41" width="103" height="88" rx="10" fill={black} stroke="#000" strokeWidth="3"/>
         <rect x="-54" y="-46" width="103" height="89" rx="10" fill={metal} stroke={white}/>

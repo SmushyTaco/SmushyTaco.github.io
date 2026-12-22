@@ -43,7 +43,110 @@ export const benchmarkSources = {
     "https://github.com/SmushyTaco/Event-Library/blob/9a90c1d062f2129095c30a11152ba0ae2ecea527/benchmarks/results/results-2025-12-11.json",
 };
 const rasterSource = "https://github.com/SmushyTaco/RasterRank/blob/v1.0.2/";
+const siliconSource = "https://github.com/SmushyTaco/SiliconRandom/blob/90d6aeafb12c5aae65f8ba8c2a6d291cf8f8aa77/";
+const siliconCore = siliconSource + "silicon-random/src/main/java/com/smushytaco/siliconrandom/";
 export const studies: Record<Project["repo"], Study> = {
+  SiliconRandom: {
+    kind: "JVM systems library",
+    stack: [
+      "Java 25", "Kotlin", "C", "JVM", "FFM API", "JCA", "JFR", "GraalVM",
+      "Native Image", "JPMS", "x86-64", "ARM64", "LLVM", "JUnit 6", "JMH",
+      "Gradle", "Gradle Kotlin DSL", "Dokka", "GitHub Actions",
+    ],
+    intro:
+      "SiliconRandom is a Java and Kotlin library for generating random numbers from CPU instructions, operating system services, or the JDK. Applications can require a specific source, define a fallback order, and inspect which sources supplied the bytes in each request.",
+    chapters: [
+      {
+        id: "selection",
+        label: "Source selection",
+        title: "Selecting a source at startup",
+        blocks: [
+          "I implemented the JDK’s ~RandomGenerator~ interface so existing Java code can use SiliconRandom for bounded integers, floating-point values, and byte arrays. The library adds control over where those values come from.",
+          "The default policy tries CPU instructions first, then the operating system, then the JDK’s deterministic random bit generator (DRBG). A pinned request such as ~SiliconRandom.require(Source.RDSEED)~ fails if that instruction is unavailable. This distinction matters when an application requires a particular source.",
+          {
+            language: "java",
+            caption: "Compare the startup choice with the sources used for one request",
+            code: "import com.smushytaco.siliconrandom.SiliconRandom;\n\nvar rng = SiliconRandom.auto();\nvar buffer = new byte[32];\nvar report = rng.generate(buffer);\n\nSystem.out.println(rng.source());\nSystem.out.println(report.bytesBySource());",
+          },
+          "The startup choice stays fixed for the life of the generator. The byte counts belong to a single call, so another thread using the same generator cannot change the attribution of that request.",
+        ],
+      },
+      {
+        id: "recovery",
+        label: "Fallback and recovery",
+        title: "Recovering from a hardware stall",
+        blocks: [
+          "On x86-64, ~RDSEED~ supplies conditioned entropy. A processor can support the instruction and still have no seed ready for a particular read. I paired it with ~RDRAND~, the CPU’s hardware pseudorandom generator, so a temporary stall can leave completed bytes intact and let the partner fill the next part of the buffer.",
+          "The example models a single thread using the default recovery policy with both instructions available. Each successful instruction supplies eight bytes.",
+          { example: true },
+          "After the first miss, the generator tries ~RDSEED~ again after eight fallback bytes. Consecutive misses double that interval up to 4 KiB. A one-millisecond time limit also makes the next read retry the preferred instruction, even if a low-volume caller has used only part of the allowance.",
+          "On ARM64 the pair is ~RNDRRS~ and ~RNDR~. Both use the hardware generator, but ~RNDRRS~ requests a fresh reseed. In either architecture, a request can switch within its CPU pair. Switching to the OS or JDK is a startup decision.",
+        ],
+      },
+      {
+        id: "native",
+        label: "Native integration",
+        title: "Calling native code from Java 25",
+        blocks: [
+          "I used Java’s Foreign Function & Memory API (FFM) to call a small C library that executes the CPU instructions. Each call fills a batch of bytes and returns the number written. Java uses that count to resume at the next unwritten byte after a partial read.",
+          "The operating system path calls ~getrandom~ on Linux and FreeBSD, ~SecRandomCopyBytes~ on macOS, and ~BCryptGenRandom~ on Windows. The JDK path uses the SUN provider’s DRBG and works without native access.",
+          "Windows on ARM64 required a separate detection strategy. I isolated the instruction checks in a helper process and tested both instructions across processor groups. The library enables an instruction only when every logical processor supports it. A failed affinity check or an incomplete scan leaves CPU reads disabled and records why discovery was inconclusive.",
+        ],
+      },
+      {
+        id: "diagnostics",
+        label: "Failure reporting",
+        title: "Distinguishing discovery from a failed read",
+        blocks: [
+          "In version 2.0 I separated the stage of a failure from its cause. A machine can advertise an instruction, open its reader, and then exhaust the retry budget while taking the first sample. The selection report records ~STARTUP_PROBE~ and ~RETRY_LIMIT_EXCEEDED~ together, while the cached CPU capability remains unchanged.",
+          {
+            language: "kotlin",
+            caption: "Inspect a rejected OS source when the JVM falls back to the JDK",
+            code: 'import com.smushytaco.siliconrandom.Source\nimport com.smushytaco.siliconrandom.kotlin.*\n\nval rng = siliconRandom {\n    sources(Source.OS, Source.JDK)\n}\n\nfor (attempt in rng.selectionReport().attempts()) {\n    val failure = attempt.failureOrNull ?: continue\n    println("${attempt.source} ${failure.stage} ${failure.reason}")\n}',
+          },
+          "Without native access, the OS attempt reports ~DISCOVERY~ and ~NATIVE_ACCESS_DISABLED~. If every candidate fails, ~NoAvailableSourceException~ preserves the rejections in preference order. An application can check for a retryable discovery error or a native integrity failure without parsing diagnostic text.",
+        ],
+      },
+      {
+        id: "verification",
+        label: "Testing and tracing",
+        title: "Testing recovery across platforms",
+        blocks: [
+          "Real processors rarely stall on demand. I wrote scripted readers that return partial batches or report a miss at a specific point. The tests can then check the exact byte counts, fallback transitions, and recovery events for a request on any host.",
+          "I also added Java Flight Recorder (JFR) events for source selection, generation, transitions, sustained stalls, and failures. The events record operational details such as request size and latency without recording the generated bytes.",
+          "The GitHub Actions workflow builds GraalVM Native Image executables for Linux x64 and ARM64, macOS ARM64, and Windows x64. The smoke checks exercise native memory writes, the Kotlin adapter, and the Java Cryptography Architecture (JCA) provider. On Linux and macOS, a separate JVM reads the native recording and checks the event fields.",
+        ],
+      },
+    ],
+    references: [
+      {
+        topic: "Generation and recovery",
+        files: [
+          ["Java API", siliconCore + "SiliconRandom.java"],
+          ["Source selection", siliconCore + "internal/SourceSelector.java"],
+          ["Paired instructions", siliconCore + "internal/HardwarePair.java"],
+          ["Generation engine", siliconCore + "internal/Engine.java"],
+        ],
+      },
+      {
+        topic: "Native integration",
+        files: [
+          ["FFM bindings", siliconCore + "internal/ffm/NativeAccess.java"],
+          ["CPU helper", siliconSource + "silicon-random-native/src/random.c"],
+          ["Windows ARM64 probe", siliconSource + "silicon-random-native/src/windows-probe.c"],
+        ],
+      },
+      {
+        topic: "Diagnostics and verification",
+        files: [
+          ["Aggregate failures", siliconCore + "exception/NoAvailableSourceException.java"],
+          ["Flight Recorder events", siliconCore + "internal/jfr/JfrEvents.java"],
+          ["Fallback tests", siliconSource + "silicon-random/src/test/java/com/smushytaco/siliconrandom/internal/DynamicFallbackTest.java"],
+          ["Native Image checks", siliconSource + "silicon-random/src/graalvmTest/java/com/smushytaco/siliconrandom/NativeImageSmoke.java"],
+        ],
+      },
+    ],
+  },
   RasterRank: {
     kind: "Image optimization library & CLI",
     stack: [

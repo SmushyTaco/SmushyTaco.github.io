@@ -46,6 +46,8 @@ const { skip, ...metadata } = Astro.props;
             /^(--[a-z0-9]+:(?:#[a-f0-9]{6}|color-mix\(in srgb,#[a-f0-9]{6} var\(--daylight\),#[a-f0-9]{6}\));)+$/i.test(css)) {
           document.getElementById("custom-palette").textContent = ":root[data-accent]{" + css + "}";
           root.dataset.accent = saved.color;
+          // Rebuild older palettes once so the new project inherits the saved accent.
+          if (!css.includes("--silicon:")) root.dataset.previousAccent = saved.color;
         } else if (!saved) {
           const previous = JSON.parse(localStorage.getItem("palette-v1") || "null");
           if (previous && /^#[0-9a-f]{6}$/i.test(previous.color)) {

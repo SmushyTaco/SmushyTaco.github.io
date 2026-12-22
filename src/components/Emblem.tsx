@@ -35,6 +35,26 @@ export default function Emblem({ icon }: { icon: Project["icon"] }) {
           </g>
         ))}
         <g fill={"url(#g" + icon + ")"}>
+          {icon === "silicon" && (
+            <>
+              {[0, 90, 180, 270].map((angle) => (
+                <g key={angle} transform={`rotate(${angle})`}>
+                  {[-30, -15, 0, 15, 30].map((x) => (
+                    <rect key={x} x={x - 3} y="-56" width="6" height="13" rx="1.5" />
+                  ))}
+                </g>
+              ))}
+              <path d="M-43-30-30-43H36Q43-43 43-36V36Q43 43 36 43H-36Q-43 43-43 36Z" />
+              <rect x="-31" y="-31" width="62" height="62" rx="8" />
+              <g fill="currentColor" stroke="none">
+                <circle cx="-16" cy="-16" r="5.5" />
+                <circle cx="16" cy="-16" r="5.5" />
+                <circle r="5.5" />
+                <circle cx="-16" cy="16" r="5.5" />
+                <circle cx="16" cy="16" r="5.5" />
+              </g>
+            </>
+          )}
           {icon === "raster" && (
             <>
               <path d="M49-12V-34Q49-43 40-43H-43Q-53-43-53-33V32Q-53 42-43 42H5V30H20V16H35V2H49Z" />

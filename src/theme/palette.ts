@@ -81,6 +81,7 @@ export function interpolateAccent(from: string, to: string, t: number) {
 // Original sRGB colors. The same pairs supply static CSS, custom colors and
 // the dark landscape in the social preview. Order matches CSS light-dark().
 const artwork = {
+  silicon: "#55D7FF",
   raster: "#FCD364", layers: "#5DE9C8", event: "#A783FC", db: "#61B5FF",
   cube: "#FDB362", gear: "#F77D95", terminal: "#70DB94", file: "#C986F3",
 } satisfies Record<Project["icon"], string>;

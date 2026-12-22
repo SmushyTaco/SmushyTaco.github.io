@@ -871,28 +871,23 @@ footer {
     }
   }
 }
-@media (min-width:1024px) {
-  .showcase {
-    grid-template-columns: repeat(6,minmax(0,1fr));
-  }
-  .showcase .project {
-    grid-column: span 2;
-  }
-  .showcase .project:nth-child(n+7) {
-    grid-column: span 3;
+/* Let an unpaired card fill the last row of the two-column layout. */
+@media (48rem <= width < 64rem) {
+  .showcase .project:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
     flex-direction: row;
   }
-  .showcase .project:nth-child(n+7) .art {
+  .showcase .project:last-child:nth-child(odd) .art {
     width: 32%;
     display: grid;
     place-items: center;
     border: 0;
   }
-  .showcase .project:nth-child(n+7) .emblem {
+  .showcase .project:last-child:nth-child(odd) .emblem {
     width: 155%;
     max-width: none;
   }
-  .showcase .project:nth-child(n+7) .cardbody {
+  .showcase .project:last-child:nth-child(odd) .cardbody {
     padding: 21px 19px;
   }
 }

@@ -10,6 +10,27 @@ export const examples: Record<
   Project["icon"],
   { title: string; labels: string[]; choices: Scenario[] }
 > = {
+  silicon: {
+    title: "Which instruction supplied each byte in a 32-byte request?",
+    labels: ["RDSEED", "RDRAND", "Last active"],
+    choices: [
+      [
+        "No stall",
+        ["32 bytes", "0 bytes", "RDSEED"],
+        "RDSEED supplies four 64-bit words. The generator never calls RDRAND.",
+      ],
+      [
+        "Brief stall",
+        ["24 bytes", "8 bytes", "RDSEED"],
+        "RDSEED supplies the first word, then stalls. RDRAND supplies one word before RDSEED recovers and supplies the last two.",
+      ],
+      [
+        "Longer stall",
+        ["8 bytes", "24 bytes", "RDRAND"],
+        "After the first word, RDSEED stalls twice. RDRAND supplies 8 bytes on the first miss and 16 on the second, completing the request.",
+      ],
+    ],
+  },
   raster: {
     title: "Can an 8-bit channel preserve this 16-bit value?",
     labels: ["16-bit input", "Nearest 8-bit", "Restored"],

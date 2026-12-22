@@ -272,9 +272,9 @@
     }
     .project .art::before { bottom: 2px; }
     .project .emblem { translate: 0 3px; }
-    @media (min-width:1024px) {
-      .showcase .project:nth-child(n+7) .art::before { inset: 8px 2px 8px 8px; }
-      .showcase .project:nth-child(n+7) .emblem { translate: 3px 0; }
+    @media (48rem <= width < 64rem) {
+      .showcase .project:last-child:nth-child(odd) .art::before { inset: 8px 2px 8px 8px; }
+      .showcase .project:last-child:nth-child(odd) .emblem { translate: 3px 0; }
     }
     @media (min-width:701px) {
       .case-head .art::before { border-radius: 14px; }

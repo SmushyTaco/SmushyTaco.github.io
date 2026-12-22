@@ -7,6 +7,13 @@ type Details = {
   art: string;
 };
 export const details: Record<Project["repo"], Details> = {
+  SiliconRandom: {
+    topic: "Hardware Randomness on the JVM",
+    description:
+      "SiliconRandom gives Java and Kotlin applications access to CPU random-number instructions, OS services and the JDK, with per-request source reporting.",
+    languages: ["Java", "Kotlin", "C"],
+    art: "a cyan microchip with five dice pips",
+  },
   RasterRank: {
     topic: "Lossless Image Optimization",
     description:
@@ -106,6 +113,7 @@ export function pageInfo(origin: URL, project?: Project) {
       "Kotlin",
       "Java",
       "TypeScript",
+      "C",
       "C++",
       "PostgreSQL",
       "Spring Boot",

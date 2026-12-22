@@ -3,6 +3,19 @@ export const linkedin = "https://www.linkedin.com/in/nikan-radan/";
 export const email = "business@nikanradan.com";
 export const projects = [
   {
+    name: "SiliconRandom",
+    repo: "SiliconRandom",
+    type: "Libraries",
+    icon: "silicon",
+    tags: ["Java", "Kotlin", "C"],
+    summary:
+      "A JVM library for generating random bytes from CPU instructions, the operating system, or the JDK.",
+    links: [
+      ["API documentation", "https://smushytaco.github.io/SiliconRandom/"],
+      ["Security model", github + "/SiliconRandom/blob/HEAD/SECURITY.md"],
+    ],
+  },
+  {
     name: "RasterRank",
     repo: "RasterRank",
     type: "Libraries",

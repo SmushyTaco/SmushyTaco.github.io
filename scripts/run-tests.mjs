@@ -6,6 +6,7 @@ import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { palette, contrast, channels, hexColor, interpolateAccent } from "../src/theme/palette.ts";
 import { changedPngs } from "../src/optimized-pngs.ts";
+import { projects } from "../src/projects.ts";
 
 // The optimizer may replace the PNG, keep it as a fallback, or skip it.
 const unchanged = '<img data-rasterrank-skip src="skip.png"><picture><img src="manual.png"></picture>';
@@ -181,7 +182,7 @@ async function testSettings() {
   assert.equal(await menu.evaluate((el) => getComputedStyle(el).boxShadow), "none");
   await p.emulateMedia({ forcedColors: "none" });
   const art = () => p.locator(".project .art").evaluateAll((els) =>
-    els.slice(0, 3).map((el) => getComputedStyle(el).color)
+    els.slice(0, 4).map((el) => getComputedStyle(el).color)
   );
   const presets = await menu.locator("[data-color]").evaluateAll((buttons) =>
     buttons.map((button) => button.dataset.color)
@@ -189,10 +190,10 @@ async function testSettings() {
   assert.ok(presets.length > 1);
   testPresetTransitions(presets);
   const initialArt = await art();
-  assert.deepEqual(initialArt, ["rgb(252, 211, 100)", "rgb(93, 233, 200)", "rgb(167, 131, 252)"]);
+  assert.deepEqual(initialArt, ["rgb(85, 215, 255)", "rgb(252, 211, 100)", "rgb(93, 233, 200)", "rgb(167, 131, 252)"]);
   await menu.getByRole("slider", { name: "Red" }).press("ArrowRight");
   await sample("#B69CFF");
-  assert.deepEqual(await art(), ["rgb(251, 211, 100)", "rgb(92, 233, 201)", "rgb(168, 131, 252)"]);
+  assert.deepEqual(await art(), ["rgb(87, 215, 255)", "rgb(251, 211, 100)", "rgb(92, 233, 201)", "rgb(168, 131, 252)"]);
   // With reduced motion, the very first rendered frame is the final color.
   const first = await menu.getByTitle("Mint").evaluate(async (button) => {
     if (!(button instanceof HTMLButtonElement)) throw Error("Expected a preset button");
@@ -246,7 +247,15 @@ async function testSettings() {
   await p.reload();
   await p.waitForFunction(() => document.documentElement.dataset.accent === "#B69CFF");
   assert.equal(await p.evaluate(() => localStorage.getItem("palette-v1")), null);
-  assert.equal((await art())[0], "rgb(251, 211, 100)");
+  assert.equal((await art())[0], "rgb(87, 215, 255)");
+  await p.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem("palette-v2"));
+    saved.css = saved.css.replace(/--silicon:[^;]+;/, "");
+    localStorage.setItem("palette-v2", JSON.stringify(saved));
+  });
+  await p.reload();
+  await p.waitForFunction(() => JSON.parse(localStorage.getItem("palette-v2")).css.includes("--silicon:"));
+  assert.equal((await art())[0], "rgb(87, 215, 255)");
 
   await p.emulateMedia({ reducedMotion: "no-preference" });
   await open();
@@ -446,6 +455,7 @@ async function testProjectFilters() {
   const category = (name) => page.getByRole("button", { name, exact: true });
   const badge = (name) => page.locator(`.project [data-technology="${name}"]:visible`).first();
   const all = await titles.allTextContents();
+  assert.equal(all[0], "SiliconRandom");
   const pressed = () => page.locator('[data-filter][aria-pressed=true]').allTextContents();
 
   // Force input between opening the popover and delivery of its queued toggle event.
@@ -466,7 +476,7 @@ async function testProjectFilters() {
   await category("Libraries").press("Space");
   assert.deepEqual(await pressed(), ["Applications", "Libraries"]);
   assert.deepEqual(await titles.allTextContents(), [
-    "RasterRank", "APK Shelf", "Event Library", "Embedded Postgres", "Car Shop",
+    "SiliconRandom", "RasterRank", "APK Shelf", "Event Library", "Embedded Postgres", "Car Shop",
   ]);
   assert.deepEqual(new URL(page.url()).searchParams.getAll("category"), ["Applications", "Libraries"]);
   await page.reload();
@@ -482,17 +492,17 @@ async function testProjectFilters() {
   await badge("Kotlin").focus();
   await page.keyboard.press("Enter");
   assert.equal(await tech.innerText(), "Technologies (1)");
-  assert.equal(await titles.count(), 5);
+  assert.equal(await titles.count(), 6);
   assert.equal(await badge("Kotlin").getAttribute("aria-pressed"), "true");
   await category("Libraries").click();
-  assert.deepEqual(await titles.allTextContents(), ["Event Library"]);
+  assert.deepEqual(await titles.allTextContents(), ["SiliconRandom", "Event Library"]);
   await category("Applications").click();
   await page.reload();
-  assert.deepEqual(await titles.allTextContents(), ["APK Shelf", "Event Library"]);
+  assert.deepEqual(await titles.allTextContents(), ["SiliconRandom", "APK Shelf", "Event Library"]);
   await category("Applications").click();
-  assert.deepEqual(await titles.allTextContents(), ["Event Library"]);
+  assert.deepEqual(await titles.allTextContents(), ["SiliconRandom", "Event Library"]);
   await category("Clear all technologies").click();
-  assert.equal(await titles.count(), 3);
+  assert.equal(await titles.count(), 4);
   await tech.click();
   await search.fill("C++");
   await check("C++").click();
@@ -528,18 +538,19 @@ async function testProjectFilters() {
   const every = picker.getByRole("radio", { name: "Match all" });
   assert.ok(await every.isChecked());
   await any.check();
-  assert.deepEqual(await titles.allTextContents(), ["Embedded Postgres", "Car Shop"]);
+  const javaOrPostgres = ["SiliconRandom", "Embedded Postgres", "Car Shop"];
+  assert.deepEqual(await titles.allTextContents(), javaOrPostgres);
   assert.equal(new URL(page.url()).searchParams.get("match"), "any");
   await page.reload();
-  assert.deepEqual(await titles.allTextContents(), ["Embedded Postgres", "Car Shop"]);
+  assert.deepEqual(await titles.allTextContents(), javaOrPostgres);
   await category("Libraries").click();
-  assert.deepEqual(await titles.allTextContents(), ["Embedded Postgres"]);
+  assert.deepEqual(await titles.allTextContents(), ["SiliconRandom", "Embedded Postgres"]);
   await category("Applications").click();
-  assert.deepEqual(await titles.allTextContents(), ["Embedded Postgres", "Car Shop"]);
+  assert.deepEqual(await titles.allTextContents(), javaOrPostgres);
   await category("Libraries").click();
   await category("Applications").click();
   assert.deepEqual(await pressed(), ["All"]);
-  assert.deepEqual(await titles.allTextContents(), ["Embedded Postgres", "Car Shop"]);
+  assert.deepEqual(await titles.allTextContents(), javaOrPostgres);
   await tech.click();
   assert.ok(await any.isChecked());
   await any.focus();
@@ -558,14 +569,15 @@ async function testProjectFilters() {
   await page.locator(".project").last().getByRole("button", { name: "Filter by PostgreSQL" }).click();
   assert.deepEqual(await titles.allTextContents(), all);
   await page.locator(".project").first().click({ position: { x: 48, y: 48 } });
-  await page.waitForURL(origin + "/projects/rasterrank/");
+  await page.waitForURL(origin + "/projects/siliconrandom/");
+  assert.equal(await page.locator(".next").getAttribute("href"), "/projects/rasterrank/");
   await page.locator(".stack a").filter({ hasText: "GitHub Actions" }).click();
   await page.waitForURL(/technology=GitHub(%20|\+)Actions#projects/);
   assert.deepEqual(await titles.allTextContents(), all.filter((name) => name !== "Car Shop"));
   await page.goto(origin + "/?technology=JVM#projects");
   assert.deepEqual(await titles.allTextContents(), all.filter((name) => name !== "RasterRank"));
   await badge("Gradle").click();
-  assert.equal(await titles.count(), 7);
+  assert.equal(await titles.count(), 8);
   await scan(page, "filtered projects");
   await context.close();
 }
@@ -674,6 +686,7 @@ async function testSearch() {
   await page.setViewportSize({ width: 320, height: 600 });
   await page.emulateMedia({ colorScheme: "dark" });
   for (const [query, title] of [
+    ["SiliconRandom", "SiliconRandom"],
     ["C++", "RasterRank"], ["PostgresSQL", "Embedded Postgres"], ["Event Library", "Event Library"],
     ["WGU", "Education"], ["résumé", "About me"], ["LinkedIn", "Contact"], ["AWS", "Certifications"],
   ]) {
@@ -781,7 +794,7 @@ async function metadata(p, path) {
   }
 }
 try {
-  assert.equal(pages.length, 9);
+  assert.equal(pages.length, projects.length + 1);
   testPalettes();
   await testSettings();
   await testThemeLinks();
@@ -790,6 +803,7 @@ try {
   await testTouchPicker();
   await testProjectFilters();
   assert.ok(pages.includes("/projects/rasterrank/"));
+  assert.ok(pages.includes("/projects/siliconrandom/"));
   for (const colorScheme of ["light", "dark"]) {
     const ctx = await browser.newContext({
       colorScheme,
@@ -947,13 +961,13 @@ try {
   await p.goto(origin);
   await p.locator(".filters button").nth(2).click();
   await p.waitForFunction(() =>
-    document.querySelectorAll(".project").length === 3
+    document.querySelectorAll(".project").length === 4
   );
   expect(
     await p.locator(".filters [aria-pressed=true]").innerText() === "Libraries",
     "Filters",
   );
-  assert.equal(await p.locator(".project h3").first().innerText(), "RasterRank");
+  assert.equal(await p.locator(".project h3").first().innerText(), "SiliconRandom");
   await p.emulateMedia({ forcedColors: "none", colorScheme: "light" });
   for (const path of pages) {
     await p.goto(origin + path);
