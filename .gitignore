@@ -10,3 +10,6 @@ dist/
 .idea/
 
 reports/
+
+# Private application materials must stay outside public/, dist/ and reports/.
+/resume-local/

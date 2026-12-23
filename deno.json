@@ -2,11 +2,13 @@
   "nodeModulesDir": "auto",
   "tasks": {
     "dev": "astro dev",
-    "build": "astro build && deno run -A scripts/cards.mjs",
+    "resume": "node scripts/resume/generate.ts",
+    "resumes": "node scripts/resume/generate.ts --all",
+    "build": "deno task resume && astro build && deno run -A scripts/cards.mjs",
     "check": "astro check",
-    "lint": "deno lint src",
+    "lint": "deno lint src scripts/resume",
     "preview": "astro preview",
-    "test": "node scripts/run-tests.mjs",
+    "test": "node --test scripts/resume/render.test.ts && node scripts/run-tests.mjs",
     "benchmark:search": "node scripts/benchmark-search.mjs",
     "audit": "node scripts/audit.mjs"
   }

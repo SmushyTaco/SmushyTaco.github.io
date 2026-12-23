@@ -3,10 +3,16 @@ import { chromium } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { verifyPdf } from "./resume/verify.ts";
 import { createHash } from "node:crypto";
 import { palette, contrast, channels, hexColor, interpolateAccent } from "../src/theme/palette.ts";
 import { changedPngs } from "../src/optimized-pngs.ts";
 import { projects } from "../src/projects.ts";
+import { general, resumeFilename } from "../src/resume.ts";
+
+const documents = fs.readdirSync("dist", { recursive: true })
+  .filter((path) => /\.(pdf|docx)$|resume-local/i.test(path));
+assert.deepEqual(documents, [resumeFilename], "Only the general résumé may ship");
 
 // The optimizer may replace the PNG, keep it as a fallback, or skip it.
 const unchanged = '<img data-rasterrank-skip src="skip.png"><picture><img src="manual.png"></picture>';
@@ -888,7 +894,14 @@ try {
   await p.locator('header a[href="/resume/"]').click();
   await p.waitForURL(origin + "/resume/");
   assert.equal((await p.locator("article h3").first().innerText()).trim(), "SiliconRandom");
+  assert.equal(await p.locator("main section p").first().textContent(), general.summary);
+  assert.deepEqual(await p.locator("main article h3 a").evaluateAll((links) => links.map((a) => a.pathname)),
+    general.projects.map(({ url }) => new URL(url).pathname));
+  assert.deepEqual(await p.locator("main article li").allTextContents(),
+    general.projects.flatMap(({ bullets }) => bullets));
   assert.deepEqual(requests, []);
+  const printed = await p.pdf({ preferCSSPageSize: true });
+  await verifyPdf(printed);
   const [file] = await Promise.all([p.waitForEvent("download"), p.locator("main a[download]").click()]);
   assert.equal(file.suggestedFilename(), pdf);
   assert.deepEqual(fs.readFileSync(await file.path()), fs.readFileSync("public/" + pdf));

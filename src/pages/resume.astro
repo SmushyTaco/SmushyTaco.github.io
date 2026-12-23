@@ -3,16 +3,9 @@ import { ArrowUpRight, Download } from "lucide-react";
 import Header from "../components/Header.astro";
 import Page from "../components/Page.astro";
 import { projectHref, resumePdf } from "../links";
-import { certifications, degrees } from "../profile";
-import { email, github, linkedin, projects } from "../projects";
-import resume from "../resume.json";
+import { general } from "../resume";
 
-const selected = resume.projects.map(({ repo, ...content }) => {
-  const project = projects.find((p) => p.repo === repo);
-  if (!project) throw new Error("Unknown résumé project " + repo);
-  const name = repo === "Event-Library" ? "Event Library and IntelliJ Plugin" : project.name;
-  return { ...content, name, href: projectHref(repo) };
-});
+const { name, role, location, email, github, linkedin, site, summary, skills, projects, education, certifications } = general;
 ---
 <Page skip="#content" resume>
   <div id="home">
@@ -21,46 +14,51 @@ const selected = resume.projects.map(({ repo, ...content }) => {
       <div class="row identity">
         <div>
           <p class="label">Résumé</p>
-          <h1>Nikan Radan</h1>
-          <p class="role">Software Engineer · Rodeo, California</p>
+          <h1>{name}</h1>
+          <p class="role">{role} · {location}</p>
         </div>
         <a class="action" href={resumePdf} download>Download PDF <Download size={18}/></a>
       </div>
       <div class="contact">
         <a href={"mailto:" + email}>{email}</a>
+        <a href={site} data-print={new URL(site).host}>Portfolio <ArrowUpRight size={16}/></a>
         <a href={github} data-print={github.replace("https://", "")}>GitHub <ArrowUpRight size={16}/></a>
         <a href={linkedin} data-print={linkedin.replace("https://www.", "").replace(/\/$/, "")}>LinkedIn <ArrowUpRight size={16}/></a>
       </div>
       <section>
-        <h2>Education</h2>
-        {degrees.map(([title, school, date, specialization]) => (
-          <div class="row degree-row">
-            <div>
-              <h3>{title}</h3>
-              <p>{school}{specialization && " · " + specialization}</p>
-            </div>
-            <span>{date}</span>
-          </div>
-        ))}
+        <h2>Professional summary</h2>
+        <p>{summary}</p>
       </section>
       <section>
         <h2>Technical skills</h2>
         <dl>
-          {resume.skills.map(({ label, items }) => (
+          {skills.map(({ label, items }) => (
             <div><dt>{label}</dt><dd>{items}</dd></div>
           ))}
         </dl>
       </section>
       <section>
-        <h2>Software engineering projects</h2>
-        {selected.map(({ name, href, tech, bullets }) => (
+        <h2>Open-source software engineering projects</h2>
+        {projects.map(({ name, repo, tech, bullets }) => (
           <article>
             <div class="row">
-              <h3><a href={href}>{name} <ArrowUpRight size={17}/></a></h3>
+              <h3><a href={projectHref(repo)}>{name} <ArrowUpRight size={17}/></a></h3>
               <span>{tech}</span>
             </div>
             <ul>{bullets.map((bullet) => <li>{bullet}</li>)}</ul>
           </article>
+        ))}
+      </section>
+      <section>
+        <h2>Education</h2>
+        {education.map(({ degree, school, date, specialization, gpa }) => (
+          <div class="row degree-row">
+            <div>
+              <h3>{degree}</h3>
+              <p>{school}{specialization && " · " + specialization}</p>
+            </div>
+            <span>{date}{gpa && " · " + gpa + " GPA"}</span>
+          </div>
         ))}
       </section>
       <section>
@@ -127,20 +125,20 @@ const selected = resume.projects.map(({ repo, ...content }) => {
       width: 100%;
       max-width: none;
       margin: 0;
-      font: 11pt/1.16 "Times New Roman", serif;
+      font: 11pt/1.1 "Times New Roman", serif;
     }
     h1, h2, h3 { font-family: inherit; letter-spacing: normal; margin: 0; }
     h1 { font-size: 20pt; }
-    h2 { font-size: 13pt; margin-bottom: 3pt; }
+    h2 { font-size: 13pt; margin-bottom: 2pt; }
     h3, .role, span, p { font-size: inherit; line-height: inherit; }
     .identity, .contact { justify-content: center; text-align: center; margin: 0; }
     .contact [data-print] { font-size: 0; }
     .contact [data-print]::after { content: attr(data-print); font-size: 11pt; }
-    section { margin-top: 7pt; padding-top: 4pt; }
-    .degree-row + .degree-row, dl > div + div, ul { margin-top: 2pt; }
+    section { margin-top: 5pt; padding-top: 2pt; }
+    .degree-row + .degree-row, dl > div + div, ul { margin-top: 1pt; }
     dl > div { display: block; }
     dt, dd { display: inline; margin-right: 4pt; }
-    article + article { margin-top: 5pt; }
+    article + article { margin-top: 4pt; }
     li { padding: 0; }
     section:last-child li { display: inline; }
     section:last-child li + li::before { content: " • "; }

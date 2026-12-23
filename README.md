@@ -2,11 +2,11 @@
 
 Static Astro site with React, Motion, Tailwind CSS, Lucide, TypeScript and Deno. SVG artwork is generated during the build. All fonts and the résumé are hosted with the site. No database, analytics service or API key is required.
 
-The responsive résumé at `/resume/` uses `src/resume.json` for skills and selected projects, and shares education and certifications with the About section via `src/profile.ts`. Keep the separately formatted one-page download at `public/Nikan-Radan-Software-Engineer-Resume.pdf` in sync when editing those details.
+The responsive résumé at `/resume/` and the downloadable PDF use the same general selection in `src/resume.ts`. The About section and résumé share education and certifications via `src/profile.ts`.
 
 ## Local development
 
-Install Deno 2.9.9. From the project root run
+Install Deno 2.9.9 and Node.js 24 or later. From the project root run
 
 ```sh
 deno install --frozen
@@ -23,6 +23,36 @@ deno task check
 deno task build
 deno task preview
 ```
+
+## Résumés
+
+Edit project evidence in the catalog in `src/resume.ts`. Each selection specifies the summary, ordered skills, projects and bullet keys. Project names and contact links come from `src/projects.ts`. Project titles link to the corresponding portfolio pages.
+
+- `deno task resume` refreshes the tracked general PDF in `public/`. Use it after editing content during development. The development server uses the existing PDF.
+- `deno task build` automatically refreshes that PDF before building Astro. GitHub Pages only receives the general résumé.
+- `deno task resumes` generates the general version and the private selections as PDF and editable DOCX files under `resume-local/files/`. It also refreshes the public general PDF. Make lasting changes in the source selections because regeneration overwrites the documents.
+
+The private input is `resume-local/variants.ts`, excluded from Git along with the generated application files. Keep a separate backup and restore it on a new machine. A minimal example follows.
+
+```ts
+import { general, project, type Selection } from "../src/resume.ts";
+
+export default {
+  "Backend-Engineer": {
+    role: "Backend Software Engineer",
+    summary: "Software engineer building Java applications with Spring Boot and PostgreSQL.",
+    skills: { Languages: "Java, Kotlin, SQL", Backend: "Spring Boot, Spring Data JPA, PostgreSQL" },
+    projects: [
+      project("Car-Shop", "model", "transaction", "stock"),
+      ...general.projects.filter(({ repo }) => repo !== "Car-Shop"),
+    ],
+  },
+} satisfies Record<string, Selection>;
+```
+
+The TypeScript generator in `scripts/resume/` runs under Node.js. The normal `deno install --frozen` installs its dependencies. PDFKit embeds Tinos and tags headings, lists and links. The `docx` renderer uses Times New Roman with native Word paragraphs, headings, lists and tab stops. Both renderers share the same US Letter layout and spacing rules.
+
+Generation validates the entire batch before writing files. PDF.js checks page count, reading order, accessibility tags and links. The Word checks inspect text, styles, bullets and hyperlink targets in the saved OOXML. Layout fails if the content exceeds one page at minimum spacing. Word can reflow text depending on installed fonts and edits, so check pagination in the destination editor after editing a DOCX.
 
 ## Appearance
 
@@ -103,7 +133,7 @@ Edit page descriptions and schema in src/seo.ts, metadata in src/components/Meta
 ## Editing
 
 - Edit contact information and project copy in `src/projects.ts`. Project cards link to static pages at `/projects/<slug>/`. Edit the overview, walkthroughs, examples and source links for each page in `src/studies.ts`. Astro builds the pages from `src/pages/projects/[slug].astro`. The interactive examples in `src/components/Example.tsx` illustrate behavior with local sample data.
-- Edit education, profile and navigation in `src/pages/index.astro` and `src/components/Header.astro`. Replace `public/Nikan-Radan-Software-Engineer-Resume.pdf` to update the download.
+- Edit shared education and certifications in `src/profile.ts`, landing page content in `src/pages/index.astro` and navigation in `src/components/Header.astro`. See Résumés above for the download.
 - Edit the theme and responsive layout in `src/site.css`. System mode follows the OS and defaults to dark if color scheme detection is unavailable. A visitor's override stays in browser storage.
 - The mountain landscape is in `src/components/Horizon.astro`. The project illustrations are in `src/components/Emblem.tsx`. Font licenses are under `public/licenses/`.
 
