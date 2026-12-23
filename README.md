@@ -2,7 +2,7 @@
 
 Static Astro site with React, Motion, Tailwind CSS, Lucide, TypeScript and Deno. SVG artwork is generated during the build. All fonts and the résumé are hosted with the site. No database, analytics service or API key is required.
 
-The responsive résumé at `/resume/` uses `src/resume.json` for skills and selected projects, and shares education and certifications with the About section via `src/profile.ts`. Keep the separately formatted one-page download at `public/Nikan-Radan-Resume.pdf` in sync when editing those details.
+The responsive résumé at `/resume/` uses `src/resume.json` for skills and selected projects, and shares education and certifications with the About section via `src/profile.ts`. Keep the separately formatted one-page download at `public/Nikan-Radan-Software-Engineer-Resume.pdf` in sync when editing those details.
 
 ## Local development
 
@@ -77,7 +77,7 @@ The build targets the root of https://nikanradan.com/ and indexes the homepage a
 1. Use the source archive at the root of the GitHub repository. Include the hidden .github directory. In Settings → Pages, select GitHub Actions. Verify ownership and set the custom domain to nikanradan.com in Pages settings before switching web DNS. The included CNAME is useful for static hosts, and the Actions deployment also requires the Pages setting.
 2. The Publish portfolio workflow runs on pushes to main or manual dispatch. It installs dependencies, checks types and lint, generates images and HTML, runs the browser tests and Lighthouse, and uploads the build to Pages. Only a successful build can deploy. The reports are a separate Actions artifact.
 3. Follow [GitHub's custom domain guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site) when ready to switch. Preserve the existing site backup and mail records. Configure www to resolve to the primary domain, enable Enforce HTTPS once available and confirm redirects from HTTP and www. A host using the ready-built archive should serve 404.html with status 404, compress text, and cache versioned assets separately from HTML.
-4. Five static redirect pages cover /contact/, /portfolio/, /other-projects/, /portfolio/car-shop/ and /portfolio-category/spring-boot/. They are excluded from the sitemap. Where the host supports server redirects, prefer permanent redirects to the same targets. Redirect /wp-content/uploads/2026/03/Nikan-Radan-Programmer.pdf to /Nikan-Radan-Resume.pdf if the host allows this. The omitted WordPress projects do not have equivalent detail pages.
+4. Five static redirect pages cover /contact/, /portfolio/, /other-projects/, /portfolio/car-shop/ and /portfolio-category/spring-boot/. They are excluded from the sitemap. Where the host supports server redirects, prefer permanent redirects to the same targets. The omitted WordPress projects do not have equivalent detail pages.
 5. After launch, inspect the homepage and one project with [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/) and [Sharing Debugger](https://developers.facebook.com/tools/debug/). Verify the previews in messaging clients without sending a message. The homepage and all projects use different hashed PNGs. Each card has a 1200 × 630 canvas.
 6. Verify ownership in [Google Search Console](https://search.google.com/search-console) and [Bing Webmaster Tools](https://www.bing.com/webmasters/). Submit https://nikanradan.com/sitemap-index.xml to both. Inspect the canonical URLs and check crawl status, redirects and traffic after indexing. Validate the production pages in [Schema Markup Validator](https://validator.schema.org/). No tracker or service credential is included.
 
@@ -103,7 +103,7 @@ Edit page descriptions and schema in src/seo.ts, metadata in src/components/Meta
 ## Editing
 
 - Edit contact information and project copy in `src/projects.ts`. Project cards link to static pages at `/projects/<slug>/`. Edit the overview, walkthroughs, examples and source links for each page in `src/studies.ts`. Astro builds the pages from `src/pages/projects/[slug].astro`. The interactive examples in `src/components/Example.tsx` illustrate behavior with local sample data.
-- Edit education, profile and navigation in `src/pages/index.astro` and `src/components/Header.astro`. Replace `public/Nikan-Radan-Resume.pdf` to update the download.
+- Edit education, profile and navigation in `src/pages/index.astro` and `src/components/Header.astro`. Replace `public/Nikan-Radan-Software-Engineer-Resume.pdf` to update the download.
 - Edit the theme and responsive layout in `src/site.css`. System mode follows the OS and defaults to dark if color scheme detection is unavailable. A visitor's override stays in browser storage.
 - The mountain landscape is in `src/components/Horizon.astro`. The project illustrations are in `src/components/Emblem.tsx`. Font licenses are under `public/licenses/`.
 
