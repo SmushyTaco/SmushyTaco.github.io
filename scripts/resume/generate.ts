@@ -1,20 +1,16 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { join } from "node:path";
 import { renderPdf } from "./pdf.ts";
 import { renderWord } from "./word.ts";
 import { verifyPdf, verifyWord } from "./verify.ts";
-import { general, resume, resumeFilename, type Selection } from "../../src/resume.ts";
+import { general, resume, resumeFilename } from "../../src/resume.ts";
 
-const local = "resume-local";
 const all = process.argv.includes("--all");
 const docs = new Map([[resumeFilename.slice(0, -4), general]]);
 
-// The public build never imports a private variant or writes a Word file.
+// The public build only renders the general PDF.
 if (all) {
-  const file = resolve(local, "variants.ts");
-  if (!existsSync(file)) throw new Error("Create resume-local/variants.ts first (see README).");
-  const variants: Record<string, Selection> = (await import(pathToFileURL(file).href)).default;
+  const { default: variants } = await import("./variants.ts");
   for (const [key, selection] of Object.entries(variants)) {
     const stem = "Nikan-Radan-" + key + "-Resume";
     if (!/^[A-Za-z0-9]+(-[A-Za-z0-9]+)*$/.test(key) ||
@@ -27,7 +23,7 @@ if (all) {
 
 // Stage the entire batch in memory. A failed render or check leaves existing files alone.
 const files = new Map<string, Uint8Array>();
-const folder = join(local, "files");
+const folder = join("resume-local", "files");
 for (const [stem, data] of docs) {
   try {
     const { pdf, paragraphs } = await renderPdf(data);

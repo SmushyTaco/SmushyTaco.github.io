@@ -30,24 +30,15 @@ Edit project evidence in the catalog in `src/resume.ts`. Each selection specifie
 
 - `deno task resume` refreshes the tracked general PDF in `public/`. Use it after editing content during development. The development server uses the existing PDF.
 - `deno task build` automatically refreshes that PDF before building Astro. GitHub Pages only receives the general résumé.
-- `deno task resumes` generates the general version and the private selections as PDF and editable DOCX files under `resume-local/files/`. It also refreshes the public general PDF. Make lasting changes in the source selections because regeneration overwrites the documents.
+- `deno task resumes` generates the general résumé and all four targeted variants as PDF and editable DOCX files under `resume-local/files/`. It also refreshes the public general PDF.
 
-The private input is `resume-local/variants.ts`, excluded from Git along with the generated application files. Keep a separate backup and restore it on a new machine. A minimal example follows.
+Git tracks the backend, Java/Kotlin, systems and developer tools configurations in `scripts/resume/variants.ts`. Edit the selections there because regeneration overwrites the documents. The configurations are visible in the repository. Git ignores `resume-local/`, and the Pages build only publishes the general résumé.
 
-```ts
-import { general, project, type Selection } from "../src/resume.ts";
+To generate every version from a fresh clone, run these commands from the repository root.
 
-export default {
-  "Backend-Engineer": {
-    role: "Backend Software Engineer",
-    summary: "Software engineer building Java applications with Spring Boot and PostgreSQL.",
-    skills: { Languages: "Java, Kotlin, SQL", Backend: "Spring Boot, Spring Data JPA, PostgreSQL" },
-    projects: [
-      project("Car-Shop", "model", "transaction", "stock"),
-      ...general.projects.filter(({ repo }) => repo !== "Car-Shop"),
-    ],
-  },
-} satisfies Record<string, Selection>;
+```sh
+deno install --frozen
+deno task resumes
 ```
 
 The TypeScript generator in `scripts/resume/` runs under Node.js. The normal `deno install --frozen` installs its dependencies. PDFKit embeds Tinos and tags headings, lists and links. The `docx` renderer uses Times New Roman with native Word paragraphs, headings, lists and tab stops. Both renderers share the same US Letter layout and spacing rules.
